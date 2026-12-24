@@ -1,0 +1,8 @@
+/target/
+/tools/
+/dist/
+.env
+.env.*
+*.log
+*.pfx
+*.key

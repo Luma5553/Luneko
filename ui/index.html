@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Luneko</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/extras.css" />
+    <link rel="stylesheet" href="/guest.css" />
+    <script src="/motion.js" defer></script>
+    <script src="/extras.js" defer></script>
+    <script src="/likes.js" defer></script>
+    <script src="/wave.js" defer></script>
+    <script src="/network.js" defer></script>
+    <script src="/guest.js" defer></script>
+    <script src="/features.js" defer></script>
+    <script src="/moments.js" defer></script>
+    <script src="/crossfade.js" defer></script>
+    <link rel="stylesheet" href="/v2.css" />
+    <script src="/v2.js" defer></script>
+    <script src="/luneko.js" defer></script>
+    <script src="/next.js" defer></script>
+    <script src="/care.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div id="intro" aria-hidden="true">
+      <div>
+        <span><i></i><i></i><i></i><i></i><i></i></span><b>Luneko</b>
+      </div>
+    </div>
+    <div id="wash" hidden><img alt="" id="washArt" /></div>
+    <div class="shell">
+      <div id="grip" title="Перетащить окно"></div>
+      <header>
+        <div
+          class="brand"
+          id="brand"
+          title="Перетащите окно или нажмите правой кнопкой, чтобы изменить прозрачность"
+        >
+          <svg id="meter" viewBox="0 0 42 42" aria-hidden="true"></svg>Luneko
+        </div>
+        <button
+          id="waveToggle"
+          class="glass"
+          aria-pressed="false"
+          title="Запустить персональную волну"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M2 12C4 12 4 6 6 6S8 18 10 18 12 3 14 3 16 15 18 15 20 9 22 9"
+            />
+          </svg>
+          <span>Моя волна</span>
+        </button>
+        <form id="source" class="glass">
+          <span data-icon="search"></span
+          ><input
+            id="query"
+            maxlength="160"
+            placeholder="Поиск или ссылка SoundCloud"
+            autocomplete="off"
+            aria-label="Поиск на SoundCloud или ссылка на профиль, трек или плейлист"
+          />
+          <button
+            id="go"
+            title="Искать на SoundCloud"
+            data-icon="arrow"
+          ></button>
+        </form>
+        <button
+          id="files"
+          class="glass"
+          title="Открыть файл"
+          data-icon="folder"
+        ></button>
+        <button
+          id="guest" aria-label="Меню"
+          class="glass"
+          title="Меню · Музыка, профиль и помощь"
+        >
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21c0-8 16-8 16 0" /></svg
+          ><span>Меню</span>
+        </button>
+        <button
+          id="options"
+          class="glass"
+          title="Настройки и подключение"
+          data-icon="sliders"
+          aria-haspopup="dialog"
+        ></button>
+        <div class="windowControls">
+          <button
+            id="fullscreen"
+            data-icon="expand"
+            title="На весь экран (F11)"
+            aria-label="На весь экран"
+            aria-pressed="false"
+          ></button>
+          <button id="minimize" title="Свернуть" data-icon="minus"></button>
+          <button id="exit" title="Свернуть в трей" data-icon="close"></button>
+        </div>
+      </header>
+      <main>
+        <section class="player" aria-label="Плеер">
+          <div id="art"></div>
+          <div class="track">
+            <div class="info">
+              <h1 id="title"></h1>
+              <div id="artist"></div>
+            </div>
+            <button
+              id="markMoment"
+              data-icon="mark"
+              title="Сохранить момент (M)"
+              aria-label="Сохранить момент"
+            ></button>
+            <button id="like" data-icon="heart" title="В избранное"></button>
+          </div>
+          <div class="timeline">
+            <div class="wave">
+              <div id="bars"></div>
+              <div id="momentPins" aria-hidden="true"></div>
+              <input
+                id="seek"
+                type="range"
+                min="0"
+                max="1000"
+                value="0"
+                aria-label="Перемотка"
+              />
+            </div>
+            <div class="times">
+              <span id="time">0:00</span>
+              <button id="moments" title="Открыть любимые моменты">
+                Моменты
+              </button>
+              <span id="duration">–:––</span>
+            </div>
+          </div>
+          <div class="controls">
+            <button
+              id="shuffle"
+              data-icon="shuffle"
+              title="Перемешать"
+            ></button>
+            <button id="prev" data-icon="prev" title="Предыдущий"></button>
+            <button id="play" data-icon="play" title="Воспроизвести"></button>
+            <button id="next" data-icon="next" title="Следующий"></button>
+            <button
+              id="repeat"
+              data-icon="repeat"
+              title="Повтор выключен"
+            ></button>
+          </div>
+          <div class="bottom">
+            <button
+              id="mute"
+              data-icon="volume"
+              title="Выключить звук"
+            ></button>
+            <input
+              type="range"
+              id="volume"
+              min="0"
+              max="100"
+              aria-label="Громкость"
+            />
+            <button id="daycore" aria-pressed="false" title="Включить Daycore">
+              <span data-icon="moon"></span><span id="modeName">Daycore</span>
+            </button>
+            <button id="provider" title="Открыть виджет SoundCloud">
+              <span data-icon="cloud"></span>SoundCloud
+            </button>
+          </div>
+        </section>
+        <section class="library" aria-label="Медиатека">
+          <div class="tabs">
+            <button id="queueTab" class="selected">
+              <span id="queueName">Очередь</span> <span id="count"></span>
+            </button>
+            <button id="favTab" title="Лайки гостя">Лайки</button>
+            <button id="mineTab">Плейлисты</button>
+            <button id="historyTab">История</button>
+            <button id="lumiTab">Луми</button>
+            <button
+              id="likesTab"
+              title="Публичный профиль SoundCloud"
+              aria-label="Публичный профиль SoundCloud"
+            >
+              <span data-icon="cloud"></span>
+            </button>
+            <button
+              id="filterBtn"
+              data-icon="search"
+              title="Найти в очереди"
+            ></button>
+          </div>
+          <div id="shelfBar" hidden>
+            <button id="shelfBack" data-icon="back" title="Назад"></button>
+            <div class="info">
+              <div id="shelfTitle"></div>
+              <small id="shelfNote"></small>
+            </div>
+            <button
+              id="shelfEdit"
+              data-icon="edit"
+              title="Изменить плейлист"
+            ></button>
+            <button id="bringList" class="localBtn" hidden>Импорт</button><button id="shelfAction"></button>
+          </div>
+          <div id="wavePanel" hidden>
+            <div class="waveTools">
+              <div id="waveModes" role="group" aria-label="Подбор музыки">
+                <button
+                  data-mix="known"
+                  title="Только музыка из вашей библиотеки"
+                >
+                  Знакомое
+                </button>
+                <button
+                  data-mix="mix"
+                  title="Чередовать знакомую музыку и рекомендации"
+                >
+                  Микс
+                </button>
+                <button
+                  data-mix="new"
+                  title="Чаще выбирать новые треки SoundCloud"
+                >
+                  Новое
+                </button>
+                <button
+                  data-mix="anti"
+                  title="Искать непривычные треки и исполнителей"
+                >
+                  Антиволна
+                </button>
+              </div>
+              <button
+                id="waveUndo"
+                data-icon="refresh"
+                title="Вернуть последний скрытый трек в подбор"
+              ></button>
+              <button id="waveYes" data-icon="heart" title="Нравится" aria-label="Нравится">Нравится</button><button id="waveHide" aria-label="Не нравится" title="Не нравится · скрыть и пропустить">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12h8" /></svg
+                >Не нравится
+              </button>
+            </div>
+            <div id="moods" role="group" aria-label="Настроение волны">
+              <button data-mood="any">Любое</button>
+              <button data-mood="calm">Спокойное</button>
+              <button data-mood="energy">Бодрое</button>
+              <button data-mood="sad">Грустное</button>
+            </div>
+            <div id="waveReason" aria-live="polite"></div>
+          </div>
+          <div id="account" hidden>
+            <div class="segments cloudTabs">
+              <button id="publicLikes">Лайки SoundCloud</button
+              ><button id="setsTab">Плейлисты SoundCloud</button>
+            </div>
+            <div id="identity" hidden>
+              <button id="profileLink" title="Все лайки на сайте SoundCloud">
+                <span id="avatar"></span><span id="handle"></span
+                ><span data-icon="external"></span>
+              </button>
+              <button
+                id="refresh"
+                title="Обновить лайки"
+                data-icon="refresh"
+              ></button>
+              <button
+                id="change"
+                title="Сменить профиль"
+                data-icon="edit"
+              ></button>
+              <button
+                id="unlink"
+                title="Отвязать профиль от Luneko"
+                data-icon="unlink"
+              ></button>
+            </div>
+            <form id="profileForm">
+              <label for="profileUrl">Профиль SoundCloud</label>
+              <div class="profileInput">
+                <input
+                  id="profileUrl"
+                  placeholder="soundcloud.com/имя-профиля"
+                  required
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button
+                  id="connect"
+                  title="Загрузить лайки и плейлисты"
+                  data-icon="arrow"
+                ></button>
+              </div>
+              <small
+                >Вставьте ссылку, чтобы увидеть публичные лайки и
+                плейлисты.</small
+              >
+            </form>
+            <div id="profileStatus" role="status"></div>
+            <div id="likePaging" hidden>
+              <span id="likeProgress" role="status"></span>
+              <button id="loadAll">Загрузить все</button>
+            </div>
+          </div>
+          <div id="setHead" hidden>
+            <button id="setBack" data-icon="back" title="К плейлистам"></button>
+            <div class="info">
+              <div class="name" id="setTitle"></div>
+              <div class="by" id="setSize"></div>
+            </div>
+            <button
+              id="setAdd"
+              data-icon="plus"
+              title="Добавить весь плейлист в очередь"
+            ></button>
+            <button
+              id="setOpen"
+              data-icon="external"
+              title="На SoundCloud"
+            ></button>
+          </div>
+          <div id="setsStatus" hidden role="status"></div>
+          <div id="filterBar" hidden>
+            <input
+              type="search"
+              id="filter"
+              placeholder="Трек или исполнитель"
+              aria-label="Найти в очереди"
+            /><button
+              id="closeFilter"
+              data-icon="close"
+              title="Закрыть поиск"
+            ></button>
+          </div>
+          <section id="petRoom" hidden aria-label="Уход за Луми">
+  <div class="careHeader"><strong>Луми</strong><span id="careLevel"></span><button id="dressPet">Гардероб ›</button></div>
+  <div class="careScene">
+    <span class="careMoon"></span>
+    <button id="patPet" aria-label="Погладить Луми">
+ <svg class="careBody" aria-hidden="true" viewBox="0 0 170 100">
+ <ellipse cx="88" cy="86" rx="80" ry="11" fill="#141026" opacity=".48"/>
+ <path d="M115 74C151 83 165 49 143 45" stroke="currentColor" stroke-width="16" stroke-linecap="round"/>
+ <path fill="currentColor" d="M43 69C44 34 51 9 80 9S117 33 120 68Q124 89 83 89T43 69"/>
+ <ellipse cx="81" cy="66" rx="23" ry="21" fill="white" opacity=".35"/>
+ <g fill="currentColor" stroke="#382655" stroke-opacity=".25" stroke-width="1.5">
+ <rect x="43" y="70" width="32" height="19" rx="10"/><rect x="86" y="70" width="32" height="19" rx="10"/></g>
+ </svg>
+        <svg id="careFace" aria-hidden="true" viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            class="face"
+            d="M5 22Q5 18 7 15L7 6Q7 4 9 5L16 10Q20 9 24 10L31 5Q33 4 33 6L33 15Q35 18 35 22C35 30 29 34 20 34S5 30 5 22"
+          />
+          <path fill="#685585" d="M10 10l4 3-4 2zm20 0-4 3 4 2z" />
+          <g class="openEyes" fill="#211935">
+            <ellipse cx="14" cy="21" rx="1.9" ry="3" />
+            <ellipse cx="26" cy="21" rx="1.9" ry="3" />
+          </g>
+          <path
+            class="closedEyes"
+            d="M11 21q3 3 6 0m6 0q3 3 6 0"
+            fill="none"
+            stroke="#211935"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <path
+            d="M17 25q1.5 3 3 0q1.5 3 3 0"
+            stroke="#211935"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <path
+            class="extra cheeks"
+            stroke="#ff78b7"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            d="M10 25h3m14 0h3"
+          />
+          <g class="extra phones" fill="#fff">
+            <path
+              d="M4 23V19a16 16 0 0 1 32 0v4"
+              stroke="white"
+              stroke-width="2.7"
+              fill="none"
+            />
+            <rect x="1" y="18" width="6" height="10" rx="3" />
+            <rect x="33" y="18" width="6" height="10" rx="3" />
+          </g>
+          <path
+            class="extra spark"
+            fill="#ffe598"
+            d="M36 0l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"
+          />
+          <path
+            class="extra star"
+            fill="#ffe598"
+            d="M20 6l1.5 4 4 .5-3 3 .8 4-3.3-2-3.3 2 .8-4-3-3 4-.5z"
+          />
+          <g class="specs" fill="#36294a" stroke="#fff" stroke-width="1">
+            <circle cx="14" cy="21" r="5" />
+            <circle cx="26" cy="21" r="5" />
+            <path d="M19 21h2" />
+          </g>
+          <path
+            class="beret"
+            fill="#ff91a9"
+            d="M8 13Q7 6 22 5L23 2L26 3L25 5Q32 6 33 10Q25 16 8 13Z"
+          />
+          <path
+            class="crown"
+            fill="#ffdc72"
+            stroke="#fff1ba"
+            d="M12 12L9 3L16 7L20 0L24 7L31 3L28 12Z"
+          />
+        <g class="loudPaws" fill="currentColor" stroke="#635077" stroke-width=".7"><ellipse cx="8" cy="14" rx="4" ry="7" transform="rotate(-16 8 14)"/><ellipse cx="32" cy="14" rx="4" ry="7" transform="rotate(16 32 14)"/><path d="M6 11l1 2m1-3 1 2m22 0 1-2m1 3 1-2"/></g></svg>
+      </button>
+    <span class="foam" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="catchFish" aria-hidden="true">🐟</span>
+    <span id="careSay" role="status"></span>
+  </div>
+  <div class="careGrid">
+    <div><label for="fed">Сытость <span id="fedPct"></span></label><progress id="fed" max="100"></progress>
+    <button id="feedPet"><svg viewBox="0 0 24 24"><path d="M3 7l5 5-5 5zM8 12Q15 2 22 12Q15 22 8 12ZM17 11v.3"/></svg>Покормить</button></div>
+    <div><label for="washed">Чистота <span id="washedPct"></span></label><progress id="washed" max="100"></progress>
+    <button id="washPet"><svg viewBox="0 0 24 24"><path d="M4 13h16a8 8 0 0 1-16 0ZM2 13h20M7 19l-1 2m11-2 1 2"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="5" r="3"/></svg>Искупать</button></div>
+  </div>
+  <button id="giftPet" hidden></button>
+  <button id="giftLine"></button>
+</section><div id="queue"></div>
+          <button id="moreResults" hidden>Ещё результаты</button>
+        </section>
+      </main>
+    </div>
+    <dialog id="libraryDialog">
+      <div class="settingsHead">
+        <button id="dlgBack" title="В меню" aria-label="В меню" data-icon="back" hidden></button><h2 id="dlgTitle"></h2>
+        <button id="dlgClose" data-icon="close" title="Закрыть"></button>
+      </div>
+      <div id="dlgBody"></div>
+    </dialog>
+    <aside id="settings" role="dialog" aria-label="Настройки Luneko" hidden>
+      <div class="settingsHead">
+        <h2 id="optionsTitle">Настройки</h2>
+        <button id="netTab" aria-pressed="false">Сеть</button>
+        <button
+          id="settingsClose"
+          data-icon="close"
+          title="Закрыть настройки"
+        ></button>
+      </div>
+      <div class="settingsBody" id="network" hidden>
+        <div class="caption">Подключение SoundCloud</div>
+        <div class="segments" id="routes">
+          <button data-route="system">Windows</button>
+          <button data-route="http">HTTP</button>
+          <button data-route="socks5">SOCKS5</button>
+        </div>
+        <p id="routeHint"></p>
+        <div id="endpoint" hidden>
+          <label
+            >Сервер<input
+              id="proxyHost"
+              placeholder="127.0.0.1"
+              maxlength="253"
+              spellcheck="false"
+              autocomplete="off"
+          /></label>
+          <label
+            >Порт<input
+              id="proxyPort"
+              placeholder="1080"
+              maxlength="5"
+              inputmode="numeric"
+              autocomplete="off"
+          /></label>
+        </div>
+        <div class="netChecks" id="checks" role="status">
+          <div>Данные треков <span id="metaCheck">—</span></div>
+          <div>Плеер SoundCloud <span id="widgetCheck">—</span></div>
+        </div>
+        <p id="netMessage" role="status"></p>
+        <button id="netAction">Проверить подключение</button>
+        <button id="reconnect">Переподключиться</button>
+      </div>
+      <div class="settingsBody" id="soundSettings">
+        <nav class="prefsNav" aria-label="Разделы настроек">
+          <button aria-controls="prefsAudio" aria-pressed="true">Звук</button>
+          <button aria-controls="prefsLook" aria-pressed="false">Вид</button>
+          <button aria-controls="prefsIsland" aria-pressed="false">Островок</button>
+          <button aria-controls="prefsMore" aria-pressed="false">Ещё</button>
+        </nav>
+        <section id="prefsAudio">
+        <div class="caption">
+          <label for="speed">Скорость и тон</label
+          ><output id="rateLabel"></output>
+        </div>
+        <div class="segments" id="speeds">
+          <button data-speed="0.5" title="Daycore · 0,50× (D)">
+            Daycore 0,50×</button
+          ><button data-speed="1">Оригинал</button
+          ><button data-speed="1.5" title="Nightcore · 1,50× (N)">
+            Nightcore 1,50×
+          </button>
+        </div>
+        <input
+          id="speed"
+          type="range"
+          min="50"
+          max="150"
+          aria-label="Скорость воспроизведения"
+          title="Двойной щелчок — вернуть 1,00×"
+          step="1"
+          value="100"
+        />
+        <small id="rateNote"
+          >При замедлении тон становится ниже, при ускорении — выше.</small
+        >
+        <div class="setting">
+          <label for="blend">Crossfade · плавный переход</label
+          ><input id="blend" type="checkbox" />
+        </div>
+        <div id="blendDuration" class="segments" aria-label="Длина перехода">
+          <button data-seconds="2">2 с</button
+          ><button data-seconds="4">4 с</button
+          ><button data-seconds="6">6 с</button
+          ><button data-seconds="8">8 с</button>
+        </div>
+        <div class="setting">
+          <label for="autoMoments">Сохранять частые перемотки</label
+          ><input id="autoMoments" type="checkbox" />
+        </div>
+        </section>
+        <section id="prefsLook" hidden>
+        <div class="caption">Цвет акцента</div>
+        <div id="colors">
+          <label title="Свой цвет" id="picker"
+            ><span data-icon="plus"></span
+            ><input id="customColor" type="color" aria-label="Свой цвет"
+          /></label>
+        </div>
+        <div class="caption">
+          <label for="alpha">Непрозрачность фона</label
+          ><output id="alphaValue">75%</output>
+        </div>
+        <input id="alpha" type="range" min="0" max="100" step="1" />
+        <div class="setting">
+          <label for="ambient">Фон из обложки</label
+          ><input id="ambient" type="checkbox" />
+        </div>
+
+        <div class="setting">
+          <label for="flatBar">Простая полоса перемотки</label
+          ><input id="flatBar" type="checkbox" />
+        </div>
+        <div class="setting">
+          <label for="dense">Компактный список</label
+          ><input id="dense" type="checkbox" />
+        </div>
+        <button id="defaults">Сбросить звук и оформление</button>
+        </section>
+        <section id="prefsIsland" hidden>
+        <div class="setting">
+          <label for="islandOn"
+            >Показывать островок <small>Ctrl + I</small></label
+          ><input id="islandOn" type="checkbox" />
+        </div>
+        <div class="setting">
+          <label for="pet">Музыкальный питомец</label
+          ><input id="pet" type="checkbox" />
+        </div>
+        <small id="petLevel"></small>
+        <div class="segments" id="place">
+          <button data-place="left">Слева</button
+          ><button data-place="center">В центре</button
+          ><button data-place="right">Справа</button
+          ><button data-place="hide">Скрыть</button>
+        </div>
+        </section>
+        <section id="prefsMore" hidden>
+        <div class="setting">
+          <label for="toTray">Крестик сворачивает в трей</label
+          ><input id="toTray" type="checkbox" />
+        </div>
+        <div id="systemPrefs"></div>
+        <details class="prefsDetails">
+        <summary>Управление волной</summary>
+        <button id="blockList" class="localBtn">Чёрный список волны</button>
+        <button
+          id="clearTaste"
+          title="Очистить историю подбора и список скрытых треков"
+        >
+          Сбросить предпочтения волны
+        </button>
+        </details>
+        </section>
+      </div>
+    </aside>
+    <div id="overlay" hidden></div>
+    <div
+      id="widgetBox"
+      class="glass"
+      role="dialog"
+      aria-label="Виджет SoundCloud"
+      aria-hidden="true"
+    >
+      <div class="widgetHead">
+        <button id="external">
+          На SoundCloud <span data-icon="external"></span></button
+        ><button id="closeWidget" data-icon="close" title="Закрыть"></button>
+      </div>
+      <div id="frame"></div>
+    </div>
+    <div id="menu" class="glass" hidden></div>
+    <div id="opacityBox" class="glass" hidden>
+      <label for="opacity"
+        >Непрозрачность фона <output id="opacityValue" for="opacity"></output
+      ></label>
+      <input id="opacity" type="range" min="0" max="100" step="1" value="75" />
+    </div>
+    <div id="toast" class="glass" role="status" hidden></div>
+  </body>
+</html>

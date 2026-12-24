@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Luneko Mini</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        background: transparent;
+        overflow: hidden;
+        margin: 0;
+        color: white;
+        user-select: none;
+        font:
+          14px "Segoe UI Variable",
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        width: 100vw;
+        height: 54px;
+        background: linear-gradient(120deg, #252436ed, #101019f7 65%);
+        border-radius: 27px;
+        display: flex;
+        align-items: center;
+        padding: 6px 11px 6px 8px;
+        position: relative;
+        overflow: hidden;
+        gap: 3px;
+      }
+      button {
+        color: inherit;
+        appearance: none;
+        background: transparent;
+        border: none;
+        border-radius: 50px;
+        height: 34px;
+        width: 34px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        flex-shrink: 0;
+      }
+      button:hover {
+        background: #ffffff1a;
+      }
+      button:active {
+        transform: scale(0.94);
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      #restore {
+        touch-action: none;
+        cursor: grab;
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        text-align: left;
+        gap: 10px;
+        justify-content: start;
+        padding-right: 6px;
+        font-family: inherit;
+      }
+      #cover {
+        width: 39px;
+        height: 39px;
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        background: linear-gradient(135deg, #d9bcff, #5647c8);
+        border-radius: 50%;
+        overflow: hidden;
+      }
+      img {
+        -webkit-user-drag: none;
+        pointer-events: none;
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        inset: 0;
+        object-fit: cover;
+      }
+      #label {
+        min-width: 0;
+        flex: 1;
+      }
+      #byline {
+        display: flex;
+        align-items: center;
+      }
+      #meter {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        stroke-width: 1.65px;
+        stroke-linecap: round;
+        color: var(--accent, #d4bcff);
+        margin-right: -14px;
+        opacity: 0;
+      }
+      .live #meter {
+        margin-right: 5px;
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #meter {
+          transition:
+            margin-right 0.24s ease,
+            opacity 0.2s;
+        }
+        button {
+          transition:
+            transform 0.15s,
+            background-color 0.2s;
+        }
+        #cover img.arriving {
+          animation: pour 0.58s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+        }
+        #cover img.leaving {
+          animation: melt 0.58s ease-in both;
+        }
+        #cover.pouring::after {
+          content: "";
+          position: absolute;
+          inset: -1px;
+          pointer-events: none;
+          background: linear-gradient(
+            115deg,
+            transparent 30%,
+            #ffffff66,
+            transparent 70%
+          );
+          animation: glint 0.62s ease-out both;
+        }
+        @keyframes pour {
+          from {
+            opacity: 0;
+            filter: blur(7px);
+            transform: translateX(32%) scale(1.4);
+            border-radius: 68% 32% 66% 38%;
+          }
+          60% {
+            opacity: 0.94;
+            filter: blur(1px);
+            border-radius: 25% 60% 40% 75%;
+          }
+          to {
+            opacity: 1;
+            filter: none;
+            transform: none;
+          }
+        }
+        @keyframes melt {
+          to {
+            opacity: 0;
+            transform: translateX(-22%) scale(1.42);
+            filter: blur(6px);
+          }
+        }
+        @keyframes glint {
+          from {
+            transform: translateX(-100%);
+          }
+          to {
+            transform: translateX(100%);
+          }
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .wait {
+          animation: none !important;
+        }
+      }
+      b,
+      small {
+        display: block;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      b {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 19px;
+      }
+      small {
+        font-size: 12px;
+        line-height: 17px;
+        color: #d0cce3;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        fill: currentColor;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+      }
+      #play {
+        background: #f6f1ff;
+        color: #18152a;
+        height: 36px;
+        width: 36px;
+      }
+      #play:hover {
+        background: #ded3ff;
+      }
+      #heart svg {
+        width: 17px;
+        height: 17px;
+        fill: none;
+        stroke-width: 1.9;
+      }
+      #heart[aria-pressed="true"] svg {
+        fill: #ffb4d7;
+        stroke: #ffb4d7;
+      }
+      .wait {
+        animation: rotate 1s linear infinite;
+      }
+      main > button {
+        align-self: flex-start;
+        margin-top: 4px;
+      }
+      main #restore {
+        height: 42px;
+        margin-top: 0;
+      }
+      main #play {
+        margin-top: 3px;
+      }
+      .expanded main {
+        height: 100px;
+      }
+      #sliders {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        inset: 56px 18px auto;
+        height: 30px;
+        opacity: 0;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+        color: #e3def3;
+        font-size: 12px;
+      }
+      .expanded #sliders {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      #sliders svg {
+        width: 15px;
+        fill: none;
+        stroke-width: 2;
+      }
+      #sliders input {
+        appearance: none;
+        background: linear-gradient(
+            to right,
+            var(--accent, #d4bcff) var(--amount, 0%),
+            #ffffff30 var(--amount, 0%)
+          )
+          center/100% 5px no-repeat;
+        margin: 0;
+        min-width: 0;
+        height: 26px;
+        cursor: pointer;
+        flex: 1;
+      }
+      #sliders input::-webkit-slider-thumb {
+        appearance: none;
+        width: 11px;
+        height: 11px;
+        border-radius: 100%;
+        background: #fff;
+      }
+      #sliders #loud {
+        flex: 0 0 62px;
+      }
+      #sliders time {
+        min-width: 30px;
+        text-align: center;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        main {
+          transition: height 0.19s ease-out;
+        }
+        #sliders {
+          transition: opacity 0.15s ease-out;
+        }
+      }
+      @keyframes rotate {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      button[hidden] {
+        display: none;
+      }
+      #hideIsland {
+        width: 26px;
+        height: 26px;
+        background: #ffffff0d;
+        color: #e5e0f5;
+      }
+      #hideIsland:hover {
+        background: #ffffff26;
+      }
+      #pet {
+        color: var(--accent, #d4bcff);
+        width: 32px;
+      }
+      #pet svg {
+        width: 32px;
+        height: 32px;
+        overflow: visible;
+        stroke: none;
+      }
+      #pet .face {
+        fill: currentColor;
+      }
+      #pet .openEyes,
+      .live #pet .closedEyes {
+        display: none;
+      }
+      .live #pet .openEyes {
+        display: inline;
+      }
+      #pet .extra {
+        display: none;
+      }
+      #pet.stage2 .cheeks,
+      #pet.stage3 .phones,
+      #pet.stage4 .spark,
+      #pet.stage5 .star {
+        display: inline;
+      }
+      #petTip {
+        display: none;
+        color: color-mix(in srgb, var(--accent, #d4bcff), white 35%);
+        font-size: 11px;
+        line-height: 15px;
+        pointer-events: none;
+      }
+      #petTip.show { display: block; }
+      #label:has(#petTip.show) #byline { display: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .live #pet svg {
+          animation: nod var(--pace, 0.7s) ease-in-out infinite alternate;
+          transform-origin: 50% 80%;
+        }
+        #pet .openEyes {
+          transform-origin: center;
+          animation: blink 4s infinite;
+        }
+        #pet .spark {
+          animation: twinkle 1s infinite alternate;
+        }
+        @keyframes nod {
+          0% {
+            transform: translateY(1px) rotate(-5deg) scale(1.02, 0.94);
+          }
+          50% {
+            transform: translateY(-2px) scale(0.96, 1.05);
+          }
+          100% {
+            transform: translateY(1px) rotate(5deg) scale(1.02, 0.94);
+          }
+        }
+        @keyframes blink {
+          0%,
+          90%,
+          100% {
+            transform: scaleY(1);
+          }
+          94% {
+            transform: scaleY(0.04);
+          }
+        }
+        @keyframes twinkle {
+          from {
+            opacity: 0.4;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+      }
+      #pet .specs,
+      #pet .beret,
+      #pet .crown {
+        display: none;
+      }
+      #pet[data-look="1"] .specs,
+      #pet[data-look="4"] .specs,
+      #pet[data-look="2"] .beret,
+      #pet[data-look="5"] .crown {
+        display: inline;
+      }
+      #pet[data-look="4"] .specs {
+        fill: #7860c8;
+        stroke: #ffe598;
+      }
+      #pet[data-feel="sad"] .openEyes {
+        transform: translateY(1px) scaleY(0.95);
+      }
+      #pet[data-feel="energy"] .cheeks {
+        display: inline;
+      }
+      #pet .face {
+        transform-origin: 20px 20px;
+      }
+
+    
+body[data-skin=amoled] main{background:black;box-shadow:none}
+body[data-skin=neon] main{background:linear-gradient(115deg,#161323,#261932);box-shadow:inset 0 0 0 1.5px var(--accent),inset 0 0 18px color-mix(in srgb,var(--accent) 23%,transparent)}
+/* Keep the top row anchored while the volume panel opens below it. */
+body[data-skin=compact] main {
+  height:42px;
+  margin-top:6px;
+  padding:5px 9px;
+  gap:2px;
+  background:#100e18f5;
+}
+body[data-skin=compact].expanded main {height:88px}
+body[data-skin=compact] main > button {
+  height:32px;
+  width:30px;
+  margin:0;
+}
+body[data-skin=compact] #restore {width:auto;height:32px;gap:8px;padding-right:2px}
+body[data-skin=compact] #play {width:32px;height:32px;margin:0}
+body[data-skin=compact] #byline {display:none}
+body[data-skin=compact] #cover {width:28px;height:28px}
+body[data-skin=compact] #pet svg {width:27px;height:27px}
+body[data-skin=compact] #name {line-height:17px;font-size:13px}
+body[data-skin=compact] #sliders {top:46px}
+body[data-skin=compact] #petTip {line-height:14px}
+#pet{position:relative}
+#pet[data-mood]::after{position:absolute;right:0;top:-3px;color:#ffafcc;text-shadow:0 1px 5px #160824;font-weight:bold}
+#pet[data-mood=love]::after{content:"♥"}
+#pet[data-mood=skip]::after{content:"?";color:var(--accent)}
+#pet[data-mood=switch]::after{content:"♪";color:var(--accent)}
+#pet[data-mood=love] .openEyes{opacity:0}
+#pet[data-mood=love] .closedEyes{opacity:1;display:block}
+#pet[data-mood=skip] svg{rotate:-13deg}
+#pet[data-feel=calm] .openEyes{transform-origin:center;transform:scaleY(.66)}
+body.gaming *,body.gaming *::before,body.gaming *::after{transition:none!important;animation:none!important}
+
+body[data-skin=chameleon] main{
+ background:linear-gradient(115deg,color-mix(in srgb,var(--wallTone,var(--accent)) 49%,#171528),color-mix(in srgb,var(--wallTone,var(--accent)) 22%,#090918));
+ box-shadow:inset 0 0 0 1px #ffffff26
+}
+body[data-skin=chameleon] #play{background:color-mix(in srgb,var(--wallTone,var(--accent)) 35%,white)!important}
+#pet .loudPaws{display:none}
+#pet.loud .loudPaws{display:inline}
+#pet.loud .openEyes{display:none}
+#pet.loud .closedEyes{display:inline}
+</style>
+    <script src="/motion.js" defer></script>
+    <script src="/mini.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <button id="restore" title="Открыть Luneko">
+        <span id="cover"
+          ><svg viewBox="0 0 24 24">
+            <path
+              fill="none"
+              stroke-width="2.8"
+              stroke-linecap="round"
+              d="M3 10v4M8 6v12M13 3v18M18 7v10M23 10v4"
+            /></svg
+        ></span>
+        <span id="label">
+          <b id="name">Luneko</b>
+          <small id="petTip" role="status"></small>
+          <span id="byline"
+            ><svg id="meter" viewBox="0 0 42 42" aria-hidden="true"></svg
+            ><small id="artist">Открыть плеер</small></span
+          >
+        </span>
+      </button>
+      <button id="pet" hidden title="Луми">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            class="face"
+            d="M5 22Q5 18 7 15L7 6Q7 4 9 5L16 10Q20 9 24 10L31 5Q33 4 33 6L33 15Q35 18 35 22C35 30 29 34 20 34S5 30 5 22"
+          />
+          <path fill="#685585" d="M10 10l4 3-4 2zm20 0-4 3 4 2z" />
+          <g class="openEyes" fill="#211935">
+            <ellipse cx="14" cy="21" rx="1.9" ry="3" />
+            <ellipse cx="26" cy="21" rx="1.9" ry="3" />
+          </g>
+          <path
+            class="closedEyes"
+            d="M11 21q3 3 6 0m6 0q3 3 6 0"
+            fill="none"
+            stroke="#211935"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <path
+            d="M17 25q1.5 3 3 0q1.5 3 3 0"
+            stroke="#211935"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <path
+            class="extra cheeks"
+            stroke="#ff78b7"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            d="M10 25h3m14 0h3"
+          />
+          <g class="extra phones" fill="#fff">
+            <path
+              d="M4 23V19a16 16 0 0 1 32 0v4"
+              stroke="white"
+              stroke-width="2.7"
+              fill="none"
+            />
+            <rect x="1" y="18" width="6" height="10" rx="3" />
+            <rect x="33" y="18" width="6" height="10" rx="3" />
+          </g>
+          <path
+            class="extra spark"
+            fill="#ffe598"
+            d="M36 0l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"
+          />
+          <path
+            class="extra star"
+            fill="#ffe598"
+            d="M20 6l1.5 4 4 .5-3 3 .8 4-3.3-2-3.3 2 .8-4-3-3 4-.5z"
+          />
+          <g class="specs" fill="#36294a" stroke="#fff" stroke-width="1">
+            <circle cx="14" cy="21" r="5" />
+            <circle cx="26" cy="21" r="5" />
+            <path d="M19 21h2" />
+          </g>
+          <path
+            class="beret"
+            fill="#ff91a9"
+            d="M8 13Q7 6 22 5L23 2L26 3L25 5Q32 6 33 10Q25 16 8 13Z"
+          />
+          <path
+            class="crown"
+            fill="#ffdc72"
+            stroke="#fff1ba"
+            d="M12 12L9 3L16 7L20 0L24 7L31 3L28 12Z"
+          />
+<g class="loudPaws" fill="currentColor" stroke="#635077" stroke-width=".7"><ellipse cx="8" cy="14" rx="4" ry="7" transform="rotate(-16 8 14)"/><ellipse cx="32" cy="14" rx="4" ry="7" transform="rotate(16 32 14)"/><path d="M6 11l1 2m1-3 1 2m22 0 1-2m1 3 1-2"/></g>
+        </svg>
+      </button>
+      <button id="heart" title="В лайки">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 21S2 15 2 8.5a5 5 0 0 1 10-1 5 5 0 0 1 10 1C22 15 12 21 12 21Z"
+          />
+        </svg>
+      </button>
+      <button id="prev" title="Предыдущий">
+        <svg viewBox="0 0 24 24">
+          <path d="M20 5L9 12l11 7ZM6 5H4.5v14H6z" />
+        </svg>
+      </button>
+      <button id="play" title="Воспроизвести">
+        <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z" /></svg>
+      </button>
+      <button id="next" title="Следующий">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 5L15 12 4 19ZM18 5h1.5v14H18z" />
+        </svg>
+      </button>
+
+      <div id="sliders" inert>
+        <time id="elapsed">0:00</time
+        ><input
+          type="range"
+          id="scrub"
+          min="0"
+          max="1000"
+          aria-label="Перемотка"
+        /><time id="length">0:00</time>
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14" />
+        </svg>
+        <input
+          type="range"
+          id="loud"
+          min="0"
+          max="100"
+          aria-label="Громкость"
+        />
+        <button
+          id="hideIsland"
+          title="Скрыть островок · вернуть через Ctrl + I"
+          aria-label="Скрыть островок"
+        >
+          <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></svg>
+        </button>
+      </div>
+    </main>
+  </body>
+</html>
+

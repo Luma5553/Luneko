@@ -6,11 +6,17 @@
 
 Windows 10 и 11 · x64 · Русский интерфейс
 
-[**Скачать для Windows**](https://github.com/Luma5553/Luneko/releases/download/v2.1.0/Luneko-Setup-x64.exe)　 · 　[Офлайн-установщик](https://github.com/Luma5553/Luneko/releases/download/v2.1.0/Luneko-Setup-Offline-x64.exe)　 · 　[Все версии](https://github.com/Luma5553/Luneko/releases)
+[**Скачать для Windows**](https://github.com/Luma5553/Luneko/releases/latest/download/Luneko-Setup-x64.exe)　 · 　[Офлайн-установщик](https://github.com/Luma5553/Luneko/releases/latest/download/Luneko-Setup-Offline-x64.exe)　 · 　[Все версии](https://github.com/Luma5553/Luneko/releases)
 
 <img src="./Player.png" width="900" alt="Главное окно Luneko с обложкой, очередью и управлением воспроизведением">
 
 </div>
+
+## Открытый код · Luneko 2.1.1
+
+Код плеера доступен по [лицензии MIT](LICENSE). Можно [собрать Luneko самостоятельно](BUILD.md), изучить [интерфейс](ui/), [код для Windows](src/) и [установщик](installer/Luma.nsi). Контрольные суммы файлов опубликованы в [SHA256SUMS](SHA256SUMS).
+
+В этой версии можно менять порядок треков в лайках, ухаживать за Луми и выбирать, какие кнопки оставить на главном экране.
 
 ## Первый запуск
 
@@ -42,4 +48,3 @@ Windows 10 и 11 · x64 · Русский интерфейс
 - Доступность треков и превью определяет SoundCloud. Для воспроизведения онлайн нужен доступ к сервису.
 
 [Сообщить об ошибке или предложить идею](https://github.com/Luma5553/Luneko/issues/new) · Укажи версию Windows и плеера. Не прикладывай личную резервную копию.
-
