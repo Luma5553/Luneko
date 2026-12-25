@@ -67,8 +67,48 @@ function loadMoreLikes(all = false) {
   armWatchdog();
   pagingUI();
 }
+function copySoundCloudLikes(items, partial = false) {
+  const index = trackIndex(hearts());
+  const additions = [];
+  for (const t of items) {
+    if (t.collection || index.find(t)) continue;
+    additions.push(t);
+    index.add(t);
+  }
+  const added = trackIndex(additions);
+  const changed = new Set(additions);
+  for (const t of [current,...tracks,...likes,...state.mixes.flatMap(p=>p.songs),
+    ...results,...stats.events.map(e=>e.track),...(playingSet?.songs||[]),...(radio?.pool||[])])
+    if(t && !t.liked && added.find(t)) changed.add(t);
+  const prior = state.hearts;
+  const flags = new Map([...changed].map(t=>[t,t.liked]));
+  for(const t of changed)t.liked=true;
+  state.hearts = prior.concat(additions);
+  if(!save()){
+    state.hearts=prior;
+    for(const [t,value] of flags)t.liked=value;
+    return;
+  }
+  syncHeartOrder();
+  persistStats();
+  render();
+  notify((partial?"Только доступные треки. ":"")+(additions.length
+    ? "Добавлено в «Мои лайки» · "+additions.length
+    : items.some(t=>!t.collection)?"Все треки уже в лайках":"Нет треков для переноса"));
+}
+function transferLikes() {
+  if(!state.profile || loading || feed?.copy) return;
+  if(feed && ["loading","more"].includes(feed.state)){
+    feed.copy=true;
+    loadMoreLikes(true);
+  } else copySoundCloudLikes(feed?.state==="done" && feed.loaded.length ? feed.loaded : likes,feed?.state!=="done");
+};
 function pagingUI() {
   const active = inLikes && state.profile && feed && !editing;
+  const copy=$("copyLikes");
+  copy.hidden=!(inLikes && state.profile && !editing);
+  copy.disabled=!!feed?.copy || loading || (!likes.length && !["loading","more"].includes(feed?.state));
+  copy.textContent=feed?.copy?"Переносим · "+feed.loaded.length:"Перенести в «Мои лайки»";
   $("likePaging").hidden = !active || feed.state === "done";
   if (!active) return;
   const count = feed.loaded.length;
@@ -146,6 +186,10 @@ function receiveLikes(token, rows, status) {
     f.known.clear();
     f.order.clear();
     if (!f.loaded.length && !likes.length) fallbackLikes(token);
+    else if(f.copy){
+      f.copy=false;
+      copySoundCloudLikes(status==="done"?f.loaded:likes,status!=="done");
+    }
   }
   pagingUI();
   if (
@@ -166,7 +210,13 @@ async function fallbackLikes(token) {
     replaceLikes(items);
     list();
     pagingUI();
-  } catch {}
+  } catch {} finally {
+    if(feed?.token===token && feed.copy){
+      feed.copy=false;
+      copySoundCloudLikes(likes,true);
+      pagingUI();
+    }
+  }
 }
 function nearBottom() {
   const q = $("queue");

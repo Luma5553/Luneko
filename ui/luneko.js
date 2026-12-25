@@ -2,6 +2,10 @@
 const defaultKeys=[[3,32],[3,37],[3,39],[3,76],[3,73]];
 function setupLuneko(){
  state.islandDesign??={width:394,radius:27};
+ if(state.islandDesign.skin==="compact"){
+   state.islandDesign.skin="glass";
+   state.islandDesign.compact=true;
+ }
  state.shortcuts??=defaultKeys;
  sizeIsland();
  const style=elem(document.head,"style",`
@@ -55,14 +59,16 @@ function islandStudio(){
  elem(box,"p","Потяни островок за название трека, чтобы переместить его вручную.");
  btn(box,"Сбросить вид",()=>{state.islandDesign={width:394,radius:27};sizeIsland();islandStudio()})
 }
+const keyLabels=["Пауза","Назад","Вперёд","Лайк","Островок"];
+let keyConflicts=0;
 function applyKeys(on){window.ipc?.postMessage(on?"keys:"+JSON.stringify(state.shortcuts):"hotkeys:off")}
 function keysStudio(){
  const box=dlg("Глобальные клавиши"),draft=structuredClone(state.shortcuts);
- elem(box,"p","Нажми сочетание справа и задай новое с Ctrl или Alt. Включение — в настройках звука.");
+ elem(box,"p","Выбери сочетание справа или набор для игр. Сохранение включит управление в фоне. Отключить его можно в настройках → Ещё.");
  const fmt=([m,k])=>[m&2?"Ctrl":"",m&1?"Alt":"",m&4?"Shift":"",({32:"Пробел",37:"←",38:"↑",39:"→",40:"↓"})[k]||(k>=112?"F"+(k-111):String.fromCharCode(k))].filter(Boolean).join(" + ");
  let buttons=[];
- ["Пауза","Назад","Вперёд","Лайк","Островок"].forEach((label,i)=>{
-  const row=elem(box,"div","","nkRow");elem(row,"span",label);
+ keyLabels.forEach((label,i)=>{
+  const row=elem(box,"div","","nkRow");elem(row,"span",label+((keyConflicts & (1<<i))?" · недоступно":""));
   const b=btn(row,fmt(draft[i]),()=>{
    b.textContent="Нажми клавиши…";
    const stop=()=>{window.removeEventListener("keydown",read,true);b.textContent=fmt(draft[i])};
@@ -77,8 +83,10 @@ function keysStudio(){
    window.addEventListener("keydown",read,true);b.addEventListener("blur",stop,{once:true})
   });buttons.push(b)
  });
- btn(box,"По умолчанию",()=>defaultKeys.forEach((v,i)=>{draft[i]=v;buttons[i].textContent=fmt(v)}));
- btn(box,"Сохранить",()=>{state.shortcuts=structuredClone(draft);save();if(state.globalKeys)applyKeys(true);dismiss()},"primary")
+ function preset(keys){keys.forEach((v,i)=>{draft[i]=v;buttons[i].textContent=fmt(v)})}
+ btn(box,"Для игр",()=>preset([[6,119],[6,118],[6,120],[6,121],[6,122]]));
+ btn(box,"По умолчанию",()=>preset(defaultKeys));
+ btn(box,"Сохранить",()=>{state.shortcuts=structuredClone(draft);state.globalKeys=true;$("globalKeys").checked=true;save();applyKeys(true);dismiss()},"primary")
 }
 function rareLooks(){
  return [["Лунный лёд","#8ce9ff",hearts().length,5,"лайков"],["Сакура","#ffaad1",state.mixes.filter(p=>p.songs.length).length,2,"плейлиста с музыкой"],["Северное сияние","#85ffbd",Math.floor(stats.total/60000),120,"минут музыки"]]
@@ -142,9 +150,14 @@ function exportMix(p){
 }
 function importMix(doc){
  if(doc?.format!=="Luneko.mix.1"||!Array.isArray(doc.songs)||!doc.songs.length||doc.songs.length>10000)throw Error();
+ const library=trackIndex([...state.mixes.flatMap(p=>p.songs),...likes,...tracks,...hearts()]);
  const songs=doc.songs.map(t=>{
   if(!wavePath(t)||typeof t.title!=="string"||typeof t.artist!=="string")throw Error();
-  return {id:"sc-"+crypto.randomUUID(),title:t.title.slice(0,300),artist:t.artist.slice(0,150),url:t.url,duration:Math.max(0,Number(t.duration)||0),genre:String(t.genre||"").slice(0,60),art:typeof t.art==="string"&&/^https:\/\/i1\.sndcdn\.com\//.test(t.art)?t.art:undefined}
+  const known=library.find({url:t.url});
+  if(known)return known;
+  const song={id:"link:"+wavePath(t),title:t.title.slice(0,300),artist:t.artist.slice(0,150),url:t.url,duration:Math.max(0,Number(t.duration)||0),genre:String(t.genre||"").slice(0,60),art:typeof t.art==="string"&&/^https:\/\/i1\.sndcdn\.com\//.test(t.art)?t.art:undefined};
+  library.add(song);
+  return song;
  });
  const p={id:crypto.randomUUID(),local:true,title:String(doc.title||"Импорт").slice(0,90),songs};
  state.mixes.unshift(p);save();dismiss();openShelf("mine",p)

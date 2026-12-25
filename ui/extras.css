@@ -267,7 +267,7 @@ button#waveToggle[aria-pressed="true"] svg {
   gap: 6px;
   min-width: 88px;
 }
-#daycore[aria-pressed="true"] {
+#daycore.rateActive {
   background: var(--accent);
   color: #171727;
   text-shadow: none;
@@ -520,6 +520,26 @@ button#waveToggle[aria-pressed="true"] svg {
   color: #181622;
   text-shadow: none;
 }
+#quickRate {
+  position:fixed;
+  z-index:90;
+  width:min(320px,calc(100vw - 20px));
+  padding:16px;
+  border-radius:21px;
+  background:linear-gradient(130deg,#393747f5,#191826fa);
+  box-shadow:inset 0 1px #ffffff23,0 12px 32px #08071866;
+  color:white;
+  backdrop-filter:blur(20px);
+}
+#quickRate .caption {display:flex;justify-content:space-between;font-size:14px;margin:0 2px 12px}
+#quickValue {color:var(--accent);font-variant-numeric:tabular-nums}
+#quickRate .segments button {font-size:13px;padding:8px 4px;flex:1}
+#quickRate .segments button[aria-pressed="true"] {background:color-mix(in srgb,var(--accent) 60%,white);color:#171421;text-shadow:none}
+.quickAdjust {display:flex;align-items:center;gap:10px;margin-top:8px}
+.quickAdjust button {background:#ffffff14;border-radius:50%;width:30px;height:30px;flex:none;font-size:19px}
+.quickAdjust button:hover:not(:disabled) {background:var(--soft)}
+#quickRate #quickSpeed {min-width:0;flex:1;appearance:none}
+#quickRate input[type="range"],
 #settings input[type="range"] {
   width: calc(100% - 6px);
   display: block;
@@ -533,6 +553,7 @@ button#waveToggle[aria-pressed="true"] svg {
     #ffffff29 var(--pct)
   );
 }
+#quickRate input[type="range"]::-webkit-slider-thumb,
 #settings input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   width: 15px;

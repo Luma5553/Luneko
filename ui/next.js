@@ -124,7 +124,7 @@ function helpPanel() {
       "Управлять поверх окон",
       "Нажми Ctrl + I для показа островка. В настройках с ползунками выбери вкладку «Островок» для смены его стиля.",
     ],
-    ["Обновить плеер", "Открой Меню → Профиль гостя → Обновления."],
+    ["Обновить плеер", "Открой Меню → Обновления."],
   ]) {
     elem(box, "h3", name);
     elem(box, "p", body);
@@ -132,13 +132,9 @@ function helpPanel() {
 }
 function homeMenu() {
   const box = dlg("Меню");
-  menuRow(
-    box,
-    "Слушать вдвоём",
-    room || jointStart ? "Управление сеансом" : "Подключить друга по коду",
-    roomPanel,
-    "radio",
-  );
+  menuRow(box, hasUpdate ? "Обновить Luneko" : "Обновления",
+    hasUpdate ? "Доступна новая версия" : "Проверить версию и посмотреть изменения",
+    () => guestPanel("updates"), "refresh");
   menuRow(
     box,
     "Капсула времени",
@@ -151,7 +147,7 @@ function homeMenu() {
   menuRow(
     box,
     "Перенос музыки",
-    "Spotify и Яндекс Музыка → плейлист",
+    "Создать плейлист из списка песен",
     importPanel,
     "folder",
   );
@@ -159,20 +155,9 @@ function homeMenu() {
   menuRow(
     box,
     "Профиль гостя",
-    "Статистика, Discord и обновления",
+    "Luneko Wrapped и Discord",
     () => guestPanel(),
     "sliders",
-  );
-  menuRow(
-    box,
-    "Игровой режим",
-    state.gaming ? "Включён · вернуть эффекты" : "Выключен · снизить нагрузку",
-    () => {
-      state.manualGaming=!state.gaming;if(state.autoGaming&&gameActive){state.autoGaming=false;gameActive=false;$("autoGaming").checked=false}applyGaming();
-      save();
-      homeMenu();
-    },
-    "play",
   );
   menuRow(
     box,
@@ -277,7 +262,7 @@ function islandThemes(box, preview, o) {
   const themes = {
     glass: "Стекло",
     amoled: "AMOLED",
-    compact: "Компакт",
+
     neon: "Неон",
     chameleon:"Хамелеон",
   };
@@ -298,6 +283,12 @@ function islandThemes(box, preview, o) {
     };
   }
   paint();
+  preview.classList.toggle("compact",!!o.compact);
+  option(box,"islandCompact","Компактный режим",!!o.compact,on=>{
+    o.compact=on;
+    preview.classList.toggle("compact",on);
+    syncMini();
+  });
 }
 function initNext() {
   state.capsules = Array.isArray(state.capsules)
@@ -448,21 +439,25 @@ function importPanel() {
   elem(
     box,
     "p",
-    "Вставь список из Spotify или Яндекс Музыки по строке «Исполнитель — Трек». Подойдут также CSV, JSON и TXT до 300 песен. Ссылки на плейлисты не поддерживаются.",
+    "Скопируй названия песен из Spotify или Яндекс Музыки. Вставь их по одной на строку или выбери файл. Ссылка на плейлист не подойдёт.",
   );
   const title = elem(box, "input");
-  title.placeholder = "Название плейлиста";
+  title.placeholder = "Название плейлиста (по желанию)";
   title.maxLength = 80;
   const area = elem(box, "textarea");
-  area.placeholder = "ODESZA — A Moment Apart";
+  area.placeholder = "Исполнитель — Название песни\nODESZA — A Moment Apart";
   area.maxLength = 500000;
   const file = elem(box, "input");
   file.type = "file";
+  file.hidden=true;
+  const pick=btn(box,"Выбрать файл",()=>file.click());
+  pick.className="importPick";
+  elem(box,"small","CSV, TXT, TSV или JSON · до 3 МБ и 300 песен");
   file.accept = ".csv,.json,.txt,.tsv";
   elem(
     box,
     "p",
-    "Сначала ищем в библиотеке. Для остальных отправляем имя исполнителя и название в поиск SoundCloud.",
+    "Сначала проверим твою библиотеку. Названия и исполнителей недостающих песен отправим в поиск SoundCloud.",
   );
   const error = elem(box, "p");
   file.onchange = async () => {
@@ -470,6 +465,7 @@ function importPanel() {
       const f = file.files[0];
       if (!f || f.size > 3000000) throw Error();
       area.value = await f.text();
+      pick.textContent=f.name;error.textContent="";
       if (!title.value) title.value = f.name.replace(/\.[^.]+$/, "");
     } catch {
       text(error, "Не удалось открыть файл до 3 МБ");

@@ -168,7 +168,7 @@
               max="100"
               aria-label="Громкость"
             />
-            <button id="daycore" aria-pressed="false" title="Включить Daycore">
+            <button id="daycore" aria-expanded="false" aria-controls="quickRate" title="Настроить скорость и тон">
               <span data-icon="moon"></span><span id="modeName">Daycore</span>
             </button>
             <button id="provider" title="Открыть виджет SoundCloud">
@@ -307,6 +307,7 @@
               >
             </form>
             <div id="profileStatus" role="status"></div>
+            <button id="copyLikes" hidden>Перенести в «Мои лайки»</button>
             <div id="likePaging" hidden>
               <span id="likeProgress" role="status"></span>
               <button id="loadAll">Загрузить все</button>
@@ -428,6 +429,7 @@
     <span class="foam" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     <span class="catchFish" aria-hidden="true">🐟</span>
     <span id="careSay" role="status"></span>
+    <button id="cancelCare" hidden aria-label="Завершить игру" title="Завершить игру">×</button>
   </div>
   <div class="careGrid">
     <div><label for="fed">Сытость <span id="fedPct"></span></label><progress id="fed" max="100"></progress>
@@ -629,5 +631,18 @@
       <input id="opacity" type="range" min="0" max="100" step="1" value="75" />
     </div>
     <div id="toast" class="glass" role="status" hidden></div>
+    <aside id="quickRate" hidden aria-label="Скорость и тон">
+      <div class="caption"><label for="quickSpeed">Скорость и тон</label><output id="quickValue" for="quickSpeed"></output></div>
+      <div class="segments">
+        <button data-speed="0.5" title="0,50× · D">Daycore</button>
+        <button data-speed="1" title="1,00×">Оригинал</button>
+        <button data-speed="1.5" title="1,50× · N">Nightcore</button>
+      </div>
+      <div class="quickAdjust">
+        <button id="slower" aria-label="Замедлить на 0,01">−</button>
+        <input id="quickSpeed" type="range" min="50" max="150" step="1" value="100" title="Двойной щелчок — вернуть 1,00×">
+        <button id="faster" aria-label="Ускорить на 0,01">+</button>
+      </div>
+    </aside>
   </body>
 </html>

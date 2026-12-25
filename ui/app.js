@@ -231,7 +231,8 @@ function save() {
     state.fromLikes = radio ? radio.original.likes : playingLikes;
     state.lastTab = inSets ? "sets" : inLikes ? "likes" : "queue";
     state.playingSet = radio ? radio.original.set : playingSet || null;
-    if (state.playingSet?.temp) state.playingSet = null;
+    if (state.playingSet?.temp)
+      state.playingSet = state.playingSet.favorites ? { favorites: true } : null;
     if (state.playingSet?.local)
       state.playingSet = { id: state.playingSet.id, local: true };
   }
@@ -251,8 +252,10 @@ function save() {
       );
     } catch {
       storageError();
+      return false;
     }
   }
+  return true;
 }
 const fmt = (ms) => {
   const s = Math.floor((ms || 0) / 1000);
@@ -696,6 +699,7 @@ $("queue").onscroll = () => {
   maybeMore();
 };
 $("loadAll").onclick = () => loadMoreLikes(true);
+$("copyLikes").onclick = transferLikes;
 function filter(open) {
   $("filterBar").hidden = !open;
   $("filter").value = "";
@@ -775,6 +779,15 @@ function showWidget(open) {
 $("provider").onclick = () => showWidget(true);
 $("external").onclick = () => link(current.url);
 $("overlay").onclick = $("closeWidget").onclick = () => showWidget(false);
+function releaseAudio() {
+  if (!audio) return;
+  const player = audio;
+  audio = null;
+  window.lumaFX?.drop(player);
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+}
 function reset(incoming = null) {
   clearResume();
   stopBlend();
@@ -784,13 +797,7 @@ function reset(incoming = null) {
   clearTimeout(loadTimeout);
   playing = waiting = ready = want = false;
   pos = 0;
-  if (audio) {
-    window.lumaFX?.drop(audio);
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
-    audio = null;
-  }
+  releaseAudio();
   if (widget) {
     widget.pause();
     widget = null;
@@ -804,10 +811,12 @@ function failure(message) {
   stopBlend();
   clearTimeout(streamTimer);
   const requested = want;
+  ++epoch;
+  clearTimeout(rateTimer);
+  releaseAudio();
   if (current?.url) {
     failedStream = requested;
     netIssue(true);
-    ++epoch;
     $("frame").replaceChildren();
     showWidget(false);
   }
@@ -815,7 +824,6 @@ function failure(message) {
   clearTimeout(loadTimeout);
   playing = want = waiting = ready = false;
   widget = null;
-  audio = null;
   controls();
   if (requested || current?.file) notify(message);
 }
@@ -866,6 +874,7 @@ function paused() {
   playing = want = waiting = false;
   controls();
 }
+let playAttempt = 0;
 function play() {
   if(jointStart)cancelStart();
   if (!current) return;
@@ -879,11 +888,13 @@ function play() {
   const id = epoch;
   armResume();
   if (audio) window.lumaFX?.connect(audio);
-  if (audio)
+  if (audio) {
+    const attempt = ++playAttempt;
     audio.play().catch(() => {
-      if (epoch === id) failure("Не удалось открыть аудиофайл");
+      if (epoch === id && attempt === playAttempt && want)
+        failure("Не удалось открыть аудиофайл");
     });
-  else {
+  } else {
     setLevel(null, widget, state.volume);
     if (pendingResume !== null) {
       widget.seekTo(pendingResume);
@@ -916,6 +927,11 @@ function select(t, autoplay, resume = 0) {
     if (recent.length > 100) recent.shift();
   }
   reset(incoming);
+  if (playingSet?.removedAnchor && t !== playingSet.removedAnchor) {
+    const index = playingSet.songs.indexOf(playingSet.removedAnchor);
+    if (index >= 0) playingSet.songs.splice(index, 1);
+    delete playingSet.removedAnchor;
+  }
   if(t && current && !sameTrack(current,t)) lumiEvent("switch");
   current = t;
   pos = incoming
@@ -958,12 +974,11 @@ function select(t, autoplay, resume = 0) {
     });
     player.onplaying = guard(started);
     player.onpause = guard(() => {
-      if (!player.ended) paused();
+      if (player.paused && !player.ended) paused();
     });
     player.ontimeupdate = guard(() => progress(player.currentTime * 1000));
     player.onended = guard(finished);
     player.onerror = guard(() => {
-      audio = null;
       failure("Файл недоступен или формат не поддерживается");
     });
     if (incoming) {
@@ -1191,7 +1206,7 @@ if ("mediaSession" in navigator) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if ($("libraryDialog").open) return;
+  if ($("libraryDialog").open || e.target.closest?.("#quickRate, #daycore")) return;
   if (e.ctrlKey && e.code === "KeyI") {
     e.preventDefault();
     if (!e.repeat) toggleIsland();
@@ -1595,7 +1610,13 @@ function syncMini() {
   });
 }
 remote.onmessage = ({ data }) => {
-  if(data==="feed")lookAfter("fed"); if(typeof data?.title==="string" || data?.clock)return;
+  if(data==="feed"){
+    window.ipc?.postMessage("window:restore");
+    if(shelf!=="lumi")openShelf("lumi");
+    startCare("fed");
+    return;
+  }
+  if(typeof data?.title==="string" || data?.clock)return;
   if (data === "hide" && state.appearance.place !== "hide") toggleIsland();
   if (Number.isFinite(data?.volume)) volume(data.volume);
   if (current && data?.trackId === current.id && Number.isFinite(data.seek))

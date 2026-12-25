@@ -134,28 +134,55 @@ unsafe extern "system" {
     fn RegisterHotKey(hwnd: HWND, id: i32, modifiers: u32, key: u32) -> i32;
     fn UnregisterHotKey(hwnd: HWND, id: i32) -> i32;
 }
-pub fn shortcuts(window: &Window, on: bool) -> bool {
-    let hwnd = window.hwnd() as HWND;
-    for i in 710..715 {
-        unsafe {
-            UnregisterHotKey(hwnd, i);
+pub const DEFAULT_KEYS: [[u32; 2]; 5] = [[3,32],[3,37],[3,39],[3,76],[3,73]];
+
+fn register_keys(keys: [[u32; 2]; 5], mut register: impl FnMut(i32,u32,u32) -> bool) -> u8 {
+    let mut failed = 0;
+    for (index, [mods, key]) in keys.into_iter().enumerate() {
+        if !matches!(mods, 1|2|3|5|6|7)
+            || !matches!(key, 32|37..=40|48..=57|65..=90|112..=123)
+            || !register(710 + index as i32, 0x4000 | mods, key)
+        {
+            failed |= 1 << index;
         }
     }
-    !on || bind(window,[[3,32],[3,37],[3,39],[3,76],[3,73]])
+    failed
 }
-pub fn bind(window:&Window,keys:[[u32;2];5])->bool{
-    let hwnd=window.hwnd() as HWND;
-    shortcuts(window,false);
-    {
-        for (index,[mods,key]) in keys.into_iter().enumerate(){
-            if !matches!(mods,1|2|3|5|6|7)||!matches!(key,32|37..=40|48..=57|65..=90|112..=123){shortcuts(window,false);return false;}
-            if unsafe { RegisterHotKey(hwnd, 710 + index as i32, 0x4000 | mods, key) } == 0 {
-                shortcuts(window, false);
-                return false;
-            }
-        }
+
+pub fn bind(window: &Window, keys: Option<[[u32; 2]; 5]>) -> u8 {
+    let hwnd = window.hwnd() as HWND;
+    for id in 710..715 {
+        unsafe { UnregisterHotKey(hwnd, id); }
     }
-    true
+    let Some(keys) = keys else { return 0 };
+    register_keys(keys, |id, mods, key| unsafe {
+        RegisterHotKey(hwnd, id, mods, key) != 0
+    })
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::*;
+    #[test]
+    fn conflict_keeps_other_actions_and_ids() {
+        let mut ids = Vec::new();
+        let mask = register_keys(DEFAULT_KEYS, |id, mods, _| {
+            assert_eq!(mods, 0x4003);
+            ids.push(id);
+            id != 710 && id != 713
+        });
+        assert_eq!(mask, 9);
+        assert_eq!(ids, [710,711,712,713,714]);
+        assert_eq!(ACTIONS[2], "step(1)");
+    }
+
+    #[test]
+    fn malformed_binding_does_not_disable_neighbors() {
+        let mut keys = DEFAULT_KEYS;
+        keys[1] = [0, 32];
+        keys[3] = [6, 118];
+        assert_eq!(register_keys(keys, |_, m, _| m != 0), 2);
+    }
 }
 
 pub fn startup(change: Option<bool>) -> std::io::Result<bool> {

@@ -497,16 +497,23 @@ fn main() {
                         frame::shape(&island,true);
                     }
                 }
-                s if s.starts_with("keys:")=>{
-                    if let Ok(keys)=serde_json::from_str::<[[u32;2];5]>(&s[5..]){
-                        let ok=tray_ready && tray::bind(&window,keys);
-                        let _=view.evaluate_script(&format!("window.systemResult('keys',true,{ok})"));
-                    }
-                }
-                "hotkeys:on" | "hotkeys:off" => {
-                    let enabled=msg=="hotkeys:on";
-                    let ok=tray_ready && tray::shortcuts(&window,enabled);
-                    let _=view.evaluate_script(&format!("window.systemResult('keys',{enabled},{ok})"));
+                s if s.starts_with("keys:") || matches!(s,"hotkeys:on"|"hotkeys:off") => {
+                    let enabled = s != "hotkeys:off";
+                    let keys = match s.strip_prefix("keys:") {
+                        Some(json) => serde_json::from_str::<[[u32; 2]; 5]>(json).ok(),
+                        None => Some(tray::DEFAULT_KEYS),
+                    };
+                    let failed = if !enabled {
+                        tray::bind(&window, None)
+                    } else if tray_ready && keys.is_some() {
+                        tray::bind(&window, keys)
+                    } else {
+                        tray::bind(&window, None);
+                        31
+                    };
+                    let _ = view.evaluate_script(&format!(
+                        "window.systemResult('keys',{enabled},{},{failed})", failed == 0
+                    ));
                 }
                 "system:status" | "startup:on" | "startup:off" => {
                     let change=match msg.as_str(){"startup:on"=>Some(true),"startup:off"=>Some(false),_=>None};

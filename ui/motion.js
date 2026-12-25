@@ -47,16 +47,25 @@ const motion = (() => {
   });
   let live = false,
     rate = 1,
-    loops = [];
+    loops = [],
+    settling = [],
+    settleTimer;
+  function stopSettling() {
+    clearTimeout(settleTimer);
+    for (const animation of settling) animation.cancel();
+    settling = [];
+  }
   function update() {
     if (
       reduced.matches ||
       document.hidden ||
       document.body.classList.contains("gaming")
     ) {
-      bars.forEach((bar) => bar.getAnimations().forEach((a) => a.cancel()));
+      stopSettling();
+      loops.forEach((a) => a.cancel());
       loops = [];
     } else if (live && !loops.length) {
+      stopSettling();
       loops = bars.map((bar, i) => {
         // One slow wave, with a small phase offset between adjacent bars.
         return bar.animate(
@@ -75,14 +84,16 @@ const motion = (() => {
       });
     } else if (!live && loops.length) {
       const positions = bars.map((bar) => getComputedStyle(bar).transform);
-      loops.forEach((a, i) => {
+      settling = loops.map((a, i) => {
         a.cancel();
-        bars[i].animate([{ transform: positions[i] }, { transform: "none" }], {
+        return bars[i].animate([{ transform: positions[i] }, { transform: "none" }], {
           duration: 230,
           easing: "ease-out",
         });
       });
       loops = [];
+      // WebView may suspend the animation timeline while the window is obscured.
+      settleTimer = setTimeout(stopSettling, 250);
     }
     for (const a of loops)
       a.updatePlaybackRate(Math.min(1.1, Math.max(0.85, rate)));

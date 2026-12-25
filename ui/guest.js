@@ -51,6 +51,10 @@ function loadGuest() {
     if (playingLikes && !likes.includes(current)) playingLikes = false;
     restorePoint = point.ms;
   } else if (current) current = normalize(current);
+  if (state.playingSet?.favorites && current && hearts().includes(current)) {
+    playingSet = { temp: true, favorites: true, songs: [...new Set(hearts())] };
+    playingLikes = false;
+  }
   if (!playingSet && !playingLikes && current && !tracks.includes(current))
     playingSet = { temp: true, songs: [current] };
   guestReady = true;
@@ -126,6 +130,8 @@ function changeHeart(t) {
   const on = !previous;
   if (previous) hearts().splice(hearts().indexOf(previous), 1);
   else hearts().unshift(t);
+  syncHeartOrder();
+  if (blend && playingSet?.favorites && blend.track !== blendTarget()) stopBlend();
   for (const x of [
     t,
     current,
@@ -205,10 +211,18 @@ function syncHeartOrder() {
   ]) {
     if (!set?.favorites) continue;
     const songs = [...new Set(hearts())];
+    delete set.removedAnchor;
     // Keep an already playing or explicitly queued song even if unliked.
     if (anchor && !songs.includes(anchor)) {
-      const index = set.songs.indexOf(anchor);
-      if (index >= 0) songs.splice(index, 0, anchor);
+      const match = songs.findIndex((song) => sameTrack(song, anchor));
+      if (match >= 0) songs[match] = anchor;
+      else {
+        const index = set.songs.indexOf(anchor);
+        if (index >= 0) {
+          songs.splice(index, 0, anchor);
+          set.removedAnchor = anchor;
+        }
+      }
     }
     set.songs = songs;
   }
@@ -676,7 +690,7 @@ function guestPanel(tab = "stats") {
     b.onclick = () => guestPanel(key);
   }
   if (tab === "stats") {
-    btn(box, "Luneko DNA", dna, "primary");
+
     const wrap = btn(box, "Luneko Wrapped   →", () => wrapped(), "wrapLink");
     wrap.id = "wrapped";
     const blocks = elem(box, "div", "", "statsBlocks");
@@ -781,7 +795,7 @@ function guestPanel(tab = "stats") {
     );
   } else {
     elem(box, "h3", "Luneko " + updateVersion + " · Windows x64");
-    btn(box, "Что нового в 2.1.1", whatsNew);
+    btn(box, "Что нового в 2.1.2", whatsNew);
     elem(box, "p", updateMessage).id = "updateMessage";
     elem(box, "p", "Источник обновлений · GitHub Releases");
     if (!updateBusy) {

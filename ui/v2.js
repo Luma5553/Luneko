@@ -105,7 +105,7 @@ function closet() {
   elem(
     box,
     "p",
-    "Нажми на Луми, чтобы погладить. Потяни за ушко или нажми правой кнопкой, чтобы угостить рыбкой.",
+    "Нажми на Луми, чтобы погладить. На вкладке «Луми» можно поймать рыбок и искупать котёнка.",
   );
   if (!state.appearance.pet || state.appearance.place === "hide")
     btn(
@@ -151,91 +151,6 @@ function closet() {
     box,
     "p",
     "Открывай новые вещи за время прослушивания. В невидимке прогресс приостановлен.",
-  );
-}
-function dna() {
-  const box = dlg("Luneko DNA"),
-    events = stats.events,
-    n = events.length;
-  elem(
-    box,
-    "p",
-    "Профиль по последним " + n + " запускам из локальной истории.",
-  );
-  if (!n) {
-    elem(
-      box,
-      "h3",
-      "Включи музыку с выключенной невидимкой, чтобы собрать профиль.",
-    );
-    return;
-  }
-  const counts = new Map(),
-    artists = new Map(),
-    moods = new Map(),
-    hours = [0, 0, 0, 0];
-  const add = (m, key) => m.set(key, (m.get(key) || 0) + 1);
-  for (const { track: t, time } of events) {
-    add(counts, waveKey(t));
-    add(artists, t.artist || "Без исполнителя");
-    add(
-      moods,
-      t.genre ||
-        {
-          energy: "Энергичное",
-          calm: "Спокойное",
-          sad: "Грустное",
-          any: "Без жанра",
-        }[inferMood(t)],
-    );
-    hours[Math.floor(new Date(time).getHours() / 6)]++;
-  }
-  const top = (m) => [...m].sort((a, b) => b[1] - a[1]);
-  const percent = (x) => Math.round((x / n) * 100) + "%";
-  elem(
-    box,
-    "h3",
-    ["Ночной", "Утренний", "Дневной", "Вечерний"][
-      hours.indexOf(Math.max(...hours))
-    ] +
-      " " +
-      (counts.size / n > 0.65 ? "исследователь" : "коллекционер"),
-  );
-  elem(
-    box,
-    "p",
-    artists.size +
-      " исполнителей · " +
-      counts.size +
-      " разных треков · " +
-      percent(n - counts.size) +
-      " повторных запусков",
-  );
-  for (const [name, map] of [
-    ["Жанры и настроение", moods],
-    ["Чаще в наушниках", artists],
-  ]) {
-    elem(box, "h3", name);
-    for (const [label, x] of top(map).slice(0, 4)) {
-      const row = elem(box, "div", "", "dnaLine");
-      elem(row, "span", label);
-      elem(row, "b", percent(x));
-      row.style.setProperty("--score", percent(x));
-    }
-  }
-  elem(
-    box,
-    "p",
-    "Если жанр не указан, настроение оценивается по названию и исполнителю.",
-  );
-  btn(
-    box,
-    "Включить волну",
-    () => {
-      dismiss();
-      startWave();
-    },
-    "primary",
   );
 }
 function syncStudio() {
@@ -490,54 +405,34 @@ async function loadArt(img, url) {
     if (img.dataset.art === url) img.src = url;
   }
 }
-function systemResult(type, on, ok) {
-  const el = $(type === "keys" ? "globalKeys" : "autoBoot");
-  if (!ok)
-    notify(
-      type === "keys"
-        ? "Сочетание занято другой программой"
-        : "Не удалось изменить автозапуск",
-    );
-  if (type === "keys") {
-    state.globalKeys = on && ok;
+function systemResult(type, on, ok, failed = 0) {
+  const keys = type === "keys";
+  const el = $(keys ? "globalKeys" : "autoBoot");
+  if (keys) {
+    state.globalKeys = on;
+    keyConflicts = on && !ok ? (failed || 31) : 0;
+    const hint = $("keyConflicts");
+    hint.hidden = !keyConflicts;
+    if (keyConflicts) {
+      const unavailable = keyLabels.filter((_, i) => keyConflicts & (1 << i));
+      hint.textContent = "Недоступны команды «" + unavailable.join("», «") + "». Измени сочетания или сохрани их ещё раз.";
+      notify("Не все клавиши доступны · Настройки → Ещё");
+    }
     save();
-  }
-  el.checked = ok ? on : false;
+  } else if (!ok) notify("Не удалось изменить автозапуск");
+  el.checked = on && (keys || ok);
   el.disabled = false;
 }
 function whatsNew() {
-  const b = dlg("Что нового · Luneko 2.1.1");
+  const b = dlg("Что нового · Luneko 2.1.2");
   for (const [name, desc] of [
-    ["Луми", "Кормление, купание и подарки во вкладке Луми. Стиль Хамелеон подбирает цвет островка по обоям Windows."],
-    ["Меню", "Слушайте вдвоём, сохраняйте песни на будущее и переносите подборки из Spotify и Яндекс Музыки."],
-    ["В игре", "Меньше эффектов, четыре стиля островка и новые реакции Луми."],
-    ["Luneko 2.1", "Новый знак, редкие окрасы Луми, конструктор островка и свои горячие клавиши."],
-    ["Твоя музыка", "Перетащи MP3 в окно. Делись карточками и плейлистами, сохраняй резервные копии."],
-    ["Моя волна", "Настраивай долю открытий и находи музыку по любимым жанрам."],
-    [
-      "Бесконечная волна",
-      "После очереди можно продолжить слушать рекомендации. Пропуски влияют на следующий подбор.",
-    ],
-    [
-      "Студия звука",
-      "Пять полос эквалайзера, бас, реверберация, 8D и собственные пресеты.",
-    ],
-    [
-      "Кинотеатр · F11",
-      "Живой фон, визуализатор и синхронные тексты из файлов LRC.",
-    ],
-    [
-      "Луми",
-      "Выбери «Цвет интерфейса», чтобы Луми менял окрас вместе с темой. Аксессуары открываются за время прослушивания.",
-    ],
-    [
-      "Luneko DNA и невидимка",
-      "Discord подключается автоматически. Невидимка скрывает активность и приостанавливает историю.",
-    ],
-    [
-      "Windows",
-      "Глобальные клавиши, запуск в виде островка и локальный кэш обложек.",
-    ],
+    ["Вкладки", "Перетащи название вкладки, чтобы изменить порядок. Luneko запомнит его."],
+    ["Лайки SoundCloud", "Открой публичный профиль и нажми «Перенести в „Мои лайки“». Уже добавленные треки останутся на месте."],
+    ["Скорость и тон", "Нажми на скорость рядом с громкостью. Выбери Daycore, оригинал или Nightcore с шагом 0,01×."],
+    ["Островок", "Компактный режим теперь работает с любой темой."],
+    ["Луми", "Поймай пять рыбок или лопни семь пузырьков, чтобы позаботиться о Луми."],
+    ["Клавиши для игр", "В настройках открой «Ещё» → «Назначить клавиши» → «Для игр». Если одно сочетание занято, остальные продолжат работать."],
+    ["Меню", "Обновления теперь в начале меню. Совместное прослушивание временно скрыто. Статистика осталась в Luneko Wrapped."],
   ]) {
     elem(b, "h3", name);
     elem(b, "p", desc);
@@ -645,6 +540,7 @@ function initTwo() {
       window.ipc?.postMessage("startup:" + (v ? "on" : "off"));
     },
   );
+  state.globalKeys ??= true;
   const keys = toggleOption(
     "globalKeys",
     "Глобальные клавиши",
@@ -654,6 +550,10 @@ function initTwo() {
       applyKeys(v);
     },
   );
+  const hint = elem(group,"small");
+  hint.id = "keyConflicts";
+  hint.hidden = true;
+  keys.parentElement.after(hint);
   window.ipc?.postMessage("system:status");
   if (state.globalKeys) applyKeys(true);
   if (state.privateMode) setPrivate(true);
@@ -675,8 +575,8 @@ function initTwo() {
     });
   });
   cinemaInit();
-  if (!window.islandLaunch && localStorage.getItem("luma_seen") !== "2.1.1") {
-    localStorage.setItem("luma_seen", "2.1.1");
+  if (!window.islandLaunch && localStorage.getItem("luma_seen") !== "2.1.2") {
+    localStorage.setItem("luma_seen", "2.1.2");
     if (
       state.lastTab && (stats.plays || state.mixes.length || hearts().length)
     )

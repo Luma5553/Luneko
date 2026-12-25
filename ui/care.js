@@ -43,6 +43,98 @@ function option(parent, id, label, checked, change) {
   };
   return row;
 }
+const tabDefaults = ["queueTab","favTab","mineTab","historyTab","lumiTab","likesTab"];
+function arrangeTabs(order) {
+  const bar = document.querySelector(".library .tabs");
+  const ids = Array.isArray(order) ? order.filter(id => tabDefaults.includes(id)) : [];
+  for (const id of new Set([...ids,...tabDefaults])) bar.insertBefore($(id), $("filterBtn"));
+}
+function initTabOrder() {
+  const bar = document.querySelector(".library .tabs");
+  arrangeTabs(state.tabOrder);
+  const visible = () => [...bar.children].filter(b=>b.id!=="filterBtn" && b.offsetWidth);
+  function move(tab,other,after) {
+    if (!other || other===tab) return;
+    bar.insertBefore(tab, after ? other.nextElementSibling : other);
+    state.tabOrder = [...bar.children].map(b=>b.id).filter(id=>tabDefaults.includes(id));
+    tab.focus({preventScroll:true});
+    tab.scrollIntoView({block:"nearest",inline:"nearest"});
+    save();
+  }
+  let dragging = false;
+  for (const id of tabDefaults) {
+    const tab = $(id);
+    tab.title = (tab.title || tab.getAttribute("aria-label") || tab.firstChild.textContent.trim() || "Очередь")
+      + " · Перетащи или нажми Alt + ← / →";
+    tab.onkeydown = e => {
+      if (dragging || !e.altKey || !["ArrowLeft","ArrowRight"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const tabs=visible(), right=e.key==="ArrowRight";
+      move(tab,tabs[tabs.indexOf(tab)+(right?1:-1)],right);
+    };
+    tab.onpointerdown = e => {
+      if (dragging || !e.isPrimary || e.button!==0) return;
+      const start=e.clientX, pointer=e.pointerId;
+      const offset=start-tab.getBoundingClientRect().left;
+      const tabs=visible(), from=tabs.indexOf(tab);
+      let x=start, target, timer;
+      dragging=true;
+      tab.setPointerCapture(pointer);
+      function preview() {
+        const bounds=bar.getBoundingClientRect();
+        const left=Math.max(bounds.left, Math.min(x-offset,bounds.right-tab.offsetWidth));
+        tab.style.translate=(left-bounds.left-tab.offsetLeft+bar.scrollLeft)+"px";
+        target?.classList.remove("tabBefore","tabAfter");
+        target=null;
+        for(const [i,b] of tabs.entries()){
+          if(i===from)continue;
+          const r=b.getBoundingClientRect(), mid=r.left+r.width/2;
+          if(i<from && x<mid){target=b;break}
+          if(i>from && x>mid)target=b;
+        }
+        if(target)target.classList.add(tabs.indexOf(target)<from?"tabBefore":"tabAfter");
+      }
+      function cancel(){finish(false)}
+      function escape(k){
+        if(k.key==="Escape"){k.stopImmediatePropagation();cancel()}
+      }
+      function finish(commit){
+        clearInterval(timer);
+        window.removeEventListener("keydown",escape,true);
+        window.removeEventListener("blur",cancel);
+        tab.onpointermove=tab.onpointerup=tab.onlostpointercapture=tab.onpointercancel=null;
+        if(tab.hasPointerCapture(pointer))tab.releasePointerCapture(pointer);
+        dragging=false;
+        if(!timer)return;
+        tab.style.translate="";
+        tab.classList.remove("tabMoving");
+        target?.classList.remove("tabBefore","tabAfter");
+        if(commit)move(tab,target,tabs.indexOf(target)>from);
+      }
+      window.addEventListener("blur",cancel);
+      window.addEventListener("keydown",escape,true);
+      tab.onpointercancel=tab.onlostpointercapture=cancel;
+      tab.onpointerup=()=>finish(true);
+      tab.onpointermove=m=>{
+        x=m.clientX;
+        if(!timer){
+          if(Math.abs(x-start)<6)return;
+          tab.classList.add("tabMoving");
+          const block=click=>{if(click.detail)click.stopImmediatePropagation()};
+          tab.addEventListener("click",block,true);
+          tab.addEventListener("pointerdown",()=>tab.removeEventListener("click",block,true),{once:true});
+          timer=setInterval(()=>{
+            const r=bar.getBoundingClientRect();
+            const direction=x<r.left+16?-1:x>r.right-16?1:0;
+            if(direction){bar.scrollLeft+=direction*9;preview()}
+          },32);
+        }
+        preview();
+      };
+    };
+  }
+}
 function editHome() {
   closeSettings();
   const box = dlg("Главный экран");
@@ -56,6 +148,12 @@ function editHome() {
       state.home[key] = on;
       applyHome();
     });
+  btn(box, "Сбросить порядок вкладок", () => {
+    delete state.tabOrder;
+    arrangeTabs();
+    save();
+    notify("Исходный порядок восстановлен");
+  });
   btn(box, "Вернуть все", () => {
     state.home = {};
     applyHome();
@@ -104,10 +202,13 @@ function initCare() {
     washed: Date.now() - 14400000,
     gifts: 0,
   };
-  scheduleGift();
+  const due = state.petCare.nextGiftAt;
+  if (Number.isFinite(due) && due > 0 && due <= (stats.total || 0) + 26 * 60000)
+    nextGiftAt = due;
+  else scheduleGift();
   $("lumiTab").onclick = () => openShelf("lumi");
-  $("feedPet").onclick = () => lookAfter("fed");
-  $("washPet").onclick = () => lookAfter("washed");
+  $("feedPet").onclick = () => startCare("fed");
+  $("washPet").onclick = () => startCare("washed");
   $("patPet").onclick = () => lookAfter("pat");
   $("dressPet").onclick = closet;
   $("giftPet").onclick = claimGift;
@@ -170,7 +271,12 @@ function initCare() {
   );
   const info = elem(settings, "small");
   info.id = "autoInfo";
-  settings.prepend(game, info);
+  const manual=option(settings,"manualGaming","Игровой режим",!!state.manualGaming,on=>{
+    state.manualGaming=on;
+    applyGaming();
+  });
+  settings.prepend(manual,game,info);
+  initTabOrder();
   applyHome();
   applyGaming();
   gameTick();
@@ -190,6 +296,7 @@ function initCare() {
 }
 function scheduleGift() {
   nextGiftAt = (stats.total || 0) + (8 + Math.random() * 18) * 60000;
+  state.petCare.nextGiftAt = nextGiftAt;
 }
 function maybeGift() {
   if (!nextGiftAt || stats.total < nextGiftAt || state.petCare.pending) return;
@@ -258,7 +365,57 @@ function refreshPet() {
       elem(box, "p", name + " × " + count);
     btn(box, "К Луми", dismiss);
   };
-  if (!careEffect) petGreeting();
+  if (!careEffect && !careGame) petGreeting();
+}
+let careGame = null;
+function stopCare() {
+  if(!careGame)return;
+  clearTimeout(careGame.timer);
+  careGame.target.remove();
+  careGame=null;
+  $("patPet").disabled=false;
+  $("feedPet").disabled=$("washPet").disabled=false;
+  $("cancelCare").hidden=true;
+  delete $("petRoom").dataset.game;
+  petGreeting();
+}
+function startCare(kind) {
+  if(careGame || shelf!=="lumi")return;
+  if(careLevel(kind)===100)return lookAfter(kind);
+  clearTimeout(careEffect);
+  careEffect=0;
+  delete $("petRoom").dataset.action;
+  const fish=kind==="fed", total=fish?5:7;
+  const scene=$("patPet").parentElement;
+  const target=elem(scene,"button","","careTarget");
+  const game=careGame={target,count:0};
+  $("petRoom").dataset.game=kind;
+  $("cancelCare").hidden=false;
+  $("cancelCare").onclick=stopCare;
+  $("feedPet").disabled=$("washPet").disabled=$("patPet").disabled=true;
+  target.setAttribute("aria-label",fish?"Поймать рыбку":"Лопнуть пузырь");
+  if(fish)target.append($("feedPet").querySelector("svg").cloneNode(true));
+  function show(){
+    target.style.left=(game.count%2?66+Math.random()*18:16+Math.random()*18)+"%";
+    target.style.top=(22+Math.random()*37)+"%";
+    target.disabled=false;
+    target.classList.remove("caught");
+    text($("careSay"),(fish?"Лови рыбок":"Лопай пузырьки")+" · "+game.count+" / "+total);
+  }
+  target.onclick=()=>{
+    if(target.disabled||game!==careGame)return;
+    target.disabled=true;
+    target.classList.add("caught");
+    game.count++;
+    text($("careSay"),(fish?"Ням!":"Бульк!")+" · "+game.count+" / "+total);
+    game.timer=setTimeout(()=>{
+      if(game!==careGame)return;
+      if(game.count<total)return show();
+      stopCare();
+      lookAfter(kind);
+    },fish?1700:1300);
+  };
+  show();
 }
 function petGreeting() {
   text(
@@ -307,6 +464,7 @@ function lookAfter(kind) {
 }
 function roomVisible() {
   const active = shelf === "lumi";
+  if(!active)stopCare();
   $("lumiTab").classList.toggle("selected", active);
   $("petRoom").hidden = !active;
   $("queue").hidden = active;

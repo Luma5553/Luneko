@@ -106,6 +106,41 @@ function applyTempo() {
     }
   }
 }
+function initQuickRate() {
+  const panel = $("quickRate"), button = $("daycore");
+  function position() {
+    if (panel.hidden) return;
+    const r = button.getBoundingClientRect();
+    const x = r.left + (r.width - panel.offsetWidth) / 2;
+    panel.style.left = Math.max(10, Math.min(x, innerWidth - panel.offsetWidth - 10)) + "px";
+    const y = r.top - panel.offsetHeight - 10;
+    panel.style.top = (y >= 10 ? y : r.bottom + 10) + "px";
+  }
+  function show(open) {
+    panel.hidden = !open;
+    button.setAttribute("aria-expanded", open);
+    if (open) {
+      position();
+      $("quickSpeed").focus({preventScroll:true});
+    }
+  }
+  button.onclick = () => show(panel.hidden);
+  window.addEventListener("resize", position);
+  window.addEventListener("blur", () => show(false));
+  document.addEventListener("pointerdown", e => {
+    if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) show(false);
+  });
+  document.addEventListener("keydown", e => {
+    if (panel.hidden || e.key !== "Escape") return;
+    e.stopPropagation();
+    show(false);
+    button.focus({preventScroll:true});
+  });
+  $("quickSpeed").oninput = e => setRate(Number(e.target.value) / 100);
+  $("quickSpeed").ondblclick = () => setRate(1);
+  $("slower").onclick = () => setRate((Math.round(state.rate * 100) - 1) / 100);
+  $("faster").onclick = () => setRate((Math.round(state.rate * 100) + 1) / 100);
+}
 function drawRate() {
   const speed = state.rate;
   motion.playback(playing && !waiting, speed);
@@ -114,10 +149,15 @@ function drawRate() {
   $("speed").value = Math.round(speed * 100);
   $("speed").style.setProperty("--pct", Math.round((speed - 0.5) * 100) + "%");
   $("speed").setAttribute("aria-valuetext", label);
-  $("daycore").setAttribute("aria-pressed", speed !== 1);
-  $("modeName").textContent = speed === 1 ? "Daycore" : label;
-  $("daycore").title =
-    speed === 1 ? "Включить Daycore (D)" : mode + " · вернуть обычную скорость";
+  $("quickSpeed").value = $("speed").value;
+  $("quickSpeed").style.setProperty("--pct", $("speed").style.getPropertyValue("--pct"));
+  $("quickSpeed").setAttribute("aria-valuetext", label);
+  $("quickValue").textContent = label;
+  $("slower").disabled = speed <= 0.5;
+  $("faster").disabled = speed >= 1.5;
+  $("daycore").classList.toggle("rateActive",speed !== 1);
+  $("modeName").textContent = label;
+  $("daycore").title = (speed === 1 ? "Оригинал" : mode) + " · Настроить скорость и тон";
   $("rateLabel").textContent =
     label +
     (speed === 1
@@ -128,7 +168,8 @@ function drawRate() {
         " полут.");
   document.querySelectorAll("[data-speed]").forEach((b) => {
     const value = Number(b.dataset.speed);
-    b.setAttribute("aria-pressed", value === speed);
+    const active = b.closest("#quickRate") ? Math.sign(value - 1) === Math.sign(speed - 1) : value === speed;
+    b.setAttribute("aria-pressed", active);
   });
   $("rateNote").textContent =
     speed === 1
@@ -187,7 +228,7 @@ function initializeExtras() {
       setRate(state.rate === preset ? 1 : preset);
     }
   });
-  $("daycore").onclick = () => setRate(state.rate === 1 ? 0.5 : 1);
+  initQuickRate();
   $("speed").ondblclick = () => setRate(1);
   $("speed").oninput = () => setRate(Number($("speed").value) / 100);
   document

@@ -80,7 +80,8 @@ function takeBlend(t) {
   return p;
 }
 function widgetUrl(t) {
-  return t.id.startsWith("sc-")
+  // Older imported mixes used sc-<UUID>, which is not a SoundCloud track ID.
+  return /^sc-\d+$/.test(t.id)
     ? "https://api.soundcloud.com/tracks/" + t.id.slice(3)
     : t.url;
 }

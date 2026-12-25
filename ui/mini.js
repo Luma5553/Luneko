@@ -29,7 +29,7 @@ kitten.onlostpointercapture = () => {
 };
 kitten.oncontextmenu = (e) => {
   e.preventDefault();
-  remote.postMessage("feed");petReply("Ням ♡");
+  remote.postMessage("feed");petReply("За рыбкой!");
 };
 kitten.onclick = () => petReply(ear ? "Щекотно!" : "Мур-р ♡");
 function petReply(line) {
@@ -189,6 +189,7 @@ remote.onmessage = ({ data }) => {
   if (!data || typeof data.title !== "string") return;
   const design = data.layout || {};
   document.body.dataset.skin = design.skin || "glass";
+  document.body.classList.toggle("compact",!!design.compact||design.skin==="compact");
   if(/^#[a-f0-9]{6}$/i.test(data.wallTone))document.body.style.setProperty("--wallTone",data.wallTone);
   kitten.classList.toggle("loud",data.playing&&data.volume>=80);
   document.body.classList.toggle("gaming", !!data.gaming);
