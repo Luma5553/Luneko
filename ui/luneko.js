@@ -6,11 +6,12 @@ function setupLuneko(){
    state.islandDesign.skin="glass";
    state.islandDesign.compact=true;
  }
+ if(state.islandDesign.skin==="chameleon")state.islandDesign.skin="aurora";
  state.shortcuts??=defaultKeys;
  sizeIsland();
  const style=elem(document.head,"style",`
  #dlgBody .nkRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
- #dlgBody .nkRow input[type=range]{width:46%;flex:1;min-width:60px;accent-color:var(--accent);padding:0;background:transparent}
+ #dlgBody .nkRow input[type=range]{width:46%;flex:1;min-width:60px;accent-color:var(--accent);padding:0}
  .nkRow output{white-space:nowrap;min-width:52px;text-align:right}
  .nkPreview{display:flex;align-items:center;justify-content:space-evenly;gap:7px;padding:13px 10px;margin:20px auto;background:linear-gradient(115deg,#514365,#12121e);color:#eee4ff;font-weight:600;box-shadow:inset 0 1px #ffffff38}
  #dlgBody button[aria-pressed=true],#wavePanel .tuneWave{color:var(--accent);background:#d9bdff21}
@@ -31,7 +32,9 @@ function rangeRow(root,name,min,max,value,action,unit=""){
  elem(row,"span",name);
  const r=elem(row,"input");r.type="range";r.min=min;r.max=max;r.value=value;
  const val=elem(row,"output",value+unit);
- r.oninput=()=>{val.textContent=r.value+unit;action(+r.value)};
+ const fill=()=>r.style.setProperty("--level",((+r.value-min)/(max-min)*100)+"%");
+ fill();
+ r.oninput=()=>{fill();val.textContent=r.value+unit;action(+r.value)};
  return r
 }
 function islandStudio(){
@@ -52,11 +55,6 @@ function islandStudio(){
   const b=btn(box,title,()=>{o[id]=o[id]===false;b.setAttribute("aria-pressed",o[id]);draw()});
   b.setAttribute("aria-pressed",o[id]!==false)
  }
- elem(box,"h3","Расположение");
- for(const [p,title] of Object.entries({left:"Слева",center:"По центру",right:"Справа",hide:"Скрыть"})){
-  const b=btn(box,title,()=>{styleChange("place",p);islandStudio()});b.setAttribute("aria-pressed",state.appearance.place===p)
- }
- elem(box,"p","Потяни островок за название трека, чтобы переместить его вручную.");
  btn(box,"Сбросить вид",()=>{state.islandDesign={width:394,radius:27};sizeIsland();islandStudio()})
 }
 const keyLabels=["Пауза","Назад","Вперёд","Лайк","Островок"];
@@ -95,11 +93,24 @@ function rareColor(){return state.rare && guestReady ? rareLooks().find(([n,c])=
 function rareCloset(box){
  elem(box,"h3","Редкие окрасы");
  state.unlockedCoats??=[];
- for(const [name,color,have,need,unit] of rareLooks()){
+ for(const [name,color] of rareLooks()){
+  const b=btn(box,name,()=>{
+   state.rare=name;
+   selectClosetOption(box,b,"[data-coat]");
+  });
+  b.dataset.coat=name;
+  b.classList.add("rareCoat");
+  b.style.borderBottom="3px solid "+color;
+ }
+}
+function updateRareCoats(box){
+ const looks=rareLooks();
+ for(const b of box.querySelectorAll(".rareCoat")){
+  const [name,,have,need,unit]=looks.find(([name])=>name===b.dataset.coat);
   if(have>=need&&!state.unlockedCoats.includes(name)){state.unlockedCoats.push(name);save()}
-  const locked=!state.unlockedCoats.includes(name);
-  const b=btn(box,name+(locked?" · "+have+"/"+need+" "+unit:""),()=>{state.rare=name;save();syncMini();closet()});
-  b.disabled=locked;b.style.borderBottom="3px solid "+color;b.setAttribute("aria-pressed",state.rare===name&&!locked)
+  b.disabled=!state.unlockedCoats.includes(name);
+  b.textContent=name+(b.disabled?" · "+have+"/"+need+" "+unit:"");
+  b.setAttribute("aria-pressed",state.rare===name&&!b.disabled);
  }
 }
 function tuneWave(){

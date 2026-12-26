@@ -115,6 +115,7 @@ function countProgress(ms) {
   )
     return;
   const spent = delta / (state.rate || 1);
+  const previousMinute = Math.floor(stats.total / 60000);
   stats.total += spent;
   maybeGift();
   checkPetGrowth();
@@ -123,6 +124,8 @@ function countProgress(ms) {
   stats.days[day] = (stats.days[day] || 0) + spent;
   const name = "$" + (current.artist || "Без исполнителя");
   stats.artists[name] = (stats.artists[name] || 0) + spent;
+  const minutes = Math.floor(stats.total / 60000);
+  if (minutes > previousMinute) updateClothing(minutes, previousMinute);
   bookmark();
 }
 function changeHeart(t) {
@@ -270,11 +273,7 @@ function shelfUI(q, key) {
     b.innerHTML = icon("play") + "Волна по лайкам";
     b.disabled = !hearts().length;
     b.classList.add("primary");
-    b.onclick = () => {
-      if (radio) exitWave();
-      upNext = null;
-      startWave(true);
-    };
+    b.onclick = () => startWave(true);
   } else if (shelf === "history") {
     title = "Недавно играло";
     note = "Последние " + stats.events.length + " из 300";
@@ -795,7 +794,7 @@ function guestPanel(tab = "stats") {
     );
   } else {
     elem(box, "h3", "Luneko " + updateVersion + " · Windows x64");
-    btn(box, "Что нового в 2.1.2", whatsNew);
+    btn(box, "Что нового в 2.1.3", whatsNew);
     elem(box, "p", updateMessage).id = "updateMessage";
     elem(box, "p", "Источник обновлений · GitHub Releases");
     if (!updateBusy) {

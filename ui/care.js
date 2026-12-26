@@ -1,7 +1,5 @@
 "use strict";
-let wallTone = "",
-  lastWallpaper = 0,
-  gameActive = false,
+let gameActive = false,
   nextGiftAt = 0,
   careEffect;
 const dashboard = {
@@ -162,19 +160,6 @@ function editHome() {
   });
   btn(box, "Готово", dismiss, "primary");
 }
-function paletteTick(force = false) {
-  if (state.islandDesign.skin !== "chameleon") return;
-  if (force || Date.now() - lastWallpaper >= 120000) {
-    lastWallpaper = Date.now();
-    window.ipc?.postMessage("desktop:color");
-  }
-}
-window.desktopTone = (hex) => {
-  if (!/^#[\da-f]{6}$/i.test(hex)) return;
-  wallTone = hex;
-  document.body.style.setProperty("--wallTone", hex);
-  syncMini();
-};
 function applyGaming() {
   performanceMode(!!state.manualGaming || !!(state.autoGaming && gameActive), true);
   if ($("autoInfo"))
@@ -206,6 +191,7 @@ function initCare() {
   if (Number.isFinite(due) && due > 0 && due <= (stats.total || 0) + 26 * 60000)
     nextGiftAt = due;
   else scheduleGift();
+  initLookbook();
   $("lumiTab").onclick = () => openShelf("lumi");
   $("feedPet").onclick = () => startCare("fed");
   $("washPet").onclick = () => startCare("washed");
@@ -240,22 +226,6 @@ function initCare() {
       if (!v) clearResume(true);
     },
   );
-  option(
-    $("prefsAudio"),
-    "textAuto",
-    "Искать текст онлайн в кинотеатре",
-    !!state.textAuto,
-    (v) => {
-      state.textAuto = v;
-      lyricKey = "";
-      updateLyrics();
-    },
-  );
-  elem(
-    $("prefsAudio"),
-    "small",
-    "Сначала ищем .lrc рядом с файлом. Онлайн-поиск передаёт название и исполнителя в LRCLIB. В режиме невидимки он выключен.",
-  );
   const settings = $("prefsMore");
   const game = option(
     settings,
@@ -280,9 +250,9 @@ function initCare() {
   applyHome();
   applyGaming();
   gameTick();
-  paletteTick();
+
   setInterval(gameTick, 3000);
-  setInterval(() => paletteTick(), 60000);
+
   const votes = elem(document.querySelector(".waveTools"), "div", "", "votes");
   $("waveYes").append("Нравится");
   votes.append($("waveYes"), $("waveHide"));
@@ -321,7 +291,9 @@ function claimGift() {
   scheduleGift();
   save();
   refreshPet();
-  petMessage("В коллекции · " + c.last, "pat");
+  const message = "В коллекции · " + c.last;
+  if (careGame) notify(message);
+  else petMessage(message, "pat");
 }
 function careLevel(key) {
   const hrs = key === "fed" ? 10 : 24;
@@ -343,6 +315,7 @@ function refreshPet() {
   $("patPet").style.color = model.fur;
   svg.dataset.look = model.look;
   dressLumi(svg, model.details);
+  $("petRoom").dataset.wear = model.details.wear || 0;
   $("petRoom").classList.toggle("loud", playing && state.volume >= 80);
   text($("careLevel"), "Уровень " + petInfo().level);
   for (const key of ["fed", "washed"]) {
@@ -521,75 +494,3 @@ function resumeMusic() {
     if (x >= 1) clearResume();
   }, 34);
 }
-let textRequest;
-function cancelText() {
-  textRequest?.abort();
-  textRequest = null;
-}
-async function findText(song, key) {
-  const request = (textRequest = new AbortController());
-  const signal = request.signal;
-  const timeout = setTimeout(() => request.abort(), 9500);
-  const valid = () =>
-    textRequest === request &&
-    !signal.aborted &&
-    key === lyricKey &&
-    song === current &&
-    document.body.classList.contains("cinema");
-  function accept(raw) {
-    if (!valid() || typeof raw !== "string" || raw.length > 150000)
-      return false;
-    const parsed = parseLyrics(raw);
-    if (!parsed.length) return false;
-    lyrics = parsed;
-    lyricIndex = -2;
-    updateLyrics();
-    return true;
-  }
-  try {
-    if (song.file && /^[a-f0-9]{16}$/i.test(song.file)) {
-      const r = await fetch("/lyrics/" + song.file, { signal });
-      if (r.ok && accept(await r.text())) return;
-    }
-    if (
-      !valid() ||
-      !state.textAuto ||
-      state.privateMode ||
-      !song.title ||
-      !song.artist ||
-      song.artist === "На компьютере"
-    )
-      return;
-    $("importLrc").textContent = "Ищем текст…";
-    const args = new URLSearchParams({
-      track_name: song.title,
-      artist_name: song.artist,
-    });
-    const response = await fetch("https://lrclib.net/api/search?" + args, {
-      signal,
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-    });
-    if (!response.ok || !valid()) return;
-    const rows = await response.json();
-    if (!Array.isArray(rows) || state.privateMode || !state.textAuto) return;
-    const same = (a, b) =>
-      String(a).trim().toLowerCase() === b.trim().toLowerCase();
-    const found = rows.find(
-      (x) =>
-        same(x.trackName, song.title) &&
-        same(x.artistName, song.artist) &&
-        x.syncedLyrics &&
-        (!song.duration || Math.abs(x.duration - song.duration / 1000) < 6),
-    );
-    if (found) accept(found.syncedLyrics);
-  } catch {
-  } finally {
-    clearTimeout(timeout);
-    if (textRequest === request) {
-      textRequest = null;
-      if (!lyrics.length) $("importLrc").textContent = "＋ Текст .lrc";
-    }
-  }
-}
-

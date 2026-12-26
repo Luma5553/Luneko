@@ -10,7 +10,7 @@ let pendingRewind,
   lastGrowth = -1;
 function petInfo() {
   const minutes = Math.floor((stats?.total || 0) / 60000);
-  const gates = [0, 15, 60, 180, 600];
+  const gates = levelMinutes;
   const level = gates.filter((x) => x <= minutes).length;
   return {
     level,

@@ -29,7 +29,7 @@ const { chromium } = require("playwright"),
         return r.abort();
       });
       await c.addInitScript(() => {
-        localStorage.setItem("luma_seen", "2.1.2");
+        localStorage.setItem("luma_seen", "2.1.3");
         window.sent = [];
         window.ipc = { postMessage: (s) => sent.push(s) };
       });
@@ -49,7 +49,7 @@ const { chromium } = require("playwright"),
     await m.setViewportSize({ width: 352, height: 54 });
     await m.goto("https://luma.localhost/mini.html");
     await p.click("#islandCompact");
-    for (const skin of ["neon", "amoled", "glass", "chameleon"]) {
+    for (const skin of ["neon", "amoled", "glass", "aurora"]) {
       await p.click('[data-id="' + skin + '"]');
       await m.waitForFunction(
         (s) =>
@@ -117,8 +117,35 @@ const { chromium } = require("playwright"),
           JSON.parse(localStorage.luma_v1).hearts.length === 141,
       ),
     );
+    const partial = await p.evaluate(() => {
+      const old = { id:"old", url:"https://soundcloud.com/demo/old", title:"Old", artist:"Test" };
+      const fresh = {...old,id:"fresh",title:"Fresh",url:"https://soundcloud.com/demo/fresh"};
+      likes = [old];
+      startLikes("demo", ++requestId);
+      transferLikes();
+      receiveLikes(requestId, [fresh], "stalled");
+      transferLikes();
+      return hearts().slice(141).map(t => t.id);
+    });
+    assert.deepEqual(partial, ["fresh"], "do not import an unverified cached tail");
+    await p.evaluate(() => {
+      startLikes("demo", ++requestId);
+      transferLikes();
+      receiveLikes(requestId, [], "stalled");
+      if (hearts().some(t => t.id === "old") || $("copyLikes").disabled ||
+          !$("copyLikes").textContent.includes("сохранённые"))
+        throw Error("cached import needs an explicit click");
+      $("copyLikes").click();
+      if (!hearts().some(t => t.id === "old")) throw Error("cannot import saved likes");
+    });
     await p.click("#lumiTab");
     await p.click("#feedPet");
+    assert(await p.evaluate(() => {
+      const status = $("careSay").textContent;
+      state.petCare.pending = "Сонное облачко";
+      claimGift();
+      return state.petCare.gifts === 1 && $("careSay").textContent === status;
+    }), "claiming a gift must keep the game counter");
     await p.click("#cancelCare");
     for (const [id, count, key] of [
       ["feedPet", 5, "fed"],
@@ -144,3 +171,4 @@ const { chromium } = require("playwright"),
   console.error(e);
   process.exitCode = 1;
 });
+

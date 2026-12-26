@@ -15,11 +15,52 @@ const coats = {
   Дым: "#aaa9cc",
 };
 let visualTime = 0,
-  lyrics = [],
-  lyricKey = "",
-  lyricIndex = -2,
   cachePending = new Map();
 const themeCoat = "Цвет интерфейса";
+const levelMinutes = [0,15,60,180,600];
+const clothing = {
+  wear: [["Нет", 0], ["Свитер", 10], ["Пиджак", 45], ["Комбинезон", 120], ["Пижама", 240]],
+  neck: [["Нет", 0], ["Бант", 5], ["Бубенчик", 15], ["Шарф", 30], ["Бандана", 60],
+    ["Матроска", 90], ["Худи", 150], ["Жабо", 180]],
+};
+const rewards = Object.values(clothing).flat().filter(([, m]) => m > 0).sort((a,b) => a[1]-b[1]);
+function clothingTime(minutes) {
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  return [hours && hours+" ч", rest && rest+" мин"].filter(Boolean).join(" ") || "0 мин";
+}
+function updateClothing(minutes, previous = minutes) {
+  const unlocked = rewards.find(([, m]) => m > previous && m <= minutes);
+  if (unlocked) {
+    persistStats();
+    if (!state.gaming) notify("Новая вещь для Луми · " + unlocked[0]);
+  }
+  const status = $("clothingStatus");
+  if (!status || !$("libraryDialog").open) return;
+  updateRareCoats($("dlgBody"));
+  refreshLookCards();
+  const pet = petInfo();
+  const bar = $("closetProgress");
+  $("closetLevel").textContent = pet.description;
+  bar.setAttribute("aria-label",pet.description);
+  const start = levelMinutes[pet.level-1], end = levelMinutes[pet.level];
+  bar.value = end ? (stats.total/60000-start)/(end-start) : 1;
+  for(const button of $("dlgBody").querySelectorAll("[data-outfit-level]")) {
+    if(Number(button.dataset.outfitLevel) <= pet.level && button.disabled) {
+      button.disabled=false;
+      button.textContent=button.dataset.outfitName;
+    }
+  }
+  const next = rewards.find(([, m]) => m > minutes);
+  status.textContent = next
+    ? "До награды «" + next[0] + "» осталось " + clothingTime(next[1]-minutes)
+    : "Вся одежда открыта";
+  for (const b of $("dlgBody").querySelectorAll("[data-unlock-minute]")) {
+    const remaining = Number(b.dataset.unlockMinute) - minutes;
+    b.disabled = remaining > 0;
+    b.querySelector("small").textContent = remaining > 0 ? clothingTime(remaining) : "";
+    b.title = remaining > 0 ? "Слушай ещё " + clothingTime(remaining) : "";
+  }
+}
 function chosenCoat() {
   return Object.hasOwn(coats, state.coat) ? state.coat : themeCoat;
 }
@@ -67,41 +108,53 @@ function petStyle() {
 function detailPicker(box){
   const details=elem(box,"details","","petDetails");
   const header=elem(details,"summary");
-  header.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path class="face" fill="currentColor" d="M5 22Q5 18 7 15L7 6Q7 4 9 5L16 10Q20 9 24 10L31 5Q33 4 33 6L33 15Q35 18 35 22C35 30 29 34 20 34S5 30 5 22"/><path fill="#685585" d="M10 10l4 3-4 2zm20 0-4 3 4 2z"/><g class="openEyes"><ellipse cx="14" cy="21" rx="1.9" ry="3"/><ellipse cx="26" cy="21" rx="1.9" ry="3"/></g><path class="closedEyes" d="M17 25q1.5 3 3 0q1.5 3 3 0" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg>Детали образа';
+  header.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path class="face" fill="currentColor" d="M5 22Q5 18 7 15L7 6Q7 4 9 5L16 10Q20 9 24 10L31 5Q33 4 33 6L33 15Q35 18 35 22C35 30 29 34 20 34S5 30 5 22"/><path fill="#685585" d="M10 10l4 3-4 2zm20 0-4 3 4 2z"/><g class="openEyes"><ellipse cx="14" cy="21" rx="1.9" ry="3"/><ellipse cx="26" cy="21" rx="1.9" ry="3"/></g><path class="closedEyes" d="M17 25q1.5 3 3 0q1.5 3 3 0" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg>Одежда и детали';
   const svg=header.querySelector("svg"), model=state.lumiDetails??={};
   svg.style.color=petStyle().fur;
   dressLumi(svg,model);
   for(const [key,name,labels] of [
     ["eyes","Глаза",["Тёмные","Бирюза","Янтарь"]],
-    ["mark","Узор",["Нет","Полоски","Луна"]],
-    ["neck","На шее",["Нет","Бант","Бубенчик"]]
+    ["mark","Узор",["Нет","Полоски","Молния"]],
+    ["wear","Одежда во вкладке Луми",clothing.wear.map(([name])=>name)],
+    ["neck","На шее",clothing.neck.map(([name])=>name)],
+    ["pin","Заколка",["Нет","Цветок","Звезда","Сердце"]]
   ]){
+    if(key==="wear")elem(details,"div","","clothingStatus").id="clothingStatus";
     const row=elem(details,"div","","detailLine");
+    row.dataset.detail=key;
     elem(row,"span",name);
     labels.forEach((title,i)=>{
       const b=btn(row,title,()=>{
         model[key]=i;
         for(const option of row.querySelectorAll("button")) option.setAttribute("aria-pressed",option===b);
-        dressLumi(svg,model);syncMini();save()
+        dressLumi(svg,model);refreshLookCards();syncMini();save()
       });
+      if (clothing[key] && i) {
+        b.dataset.unlockMinute=clothing[key][i][1];
+        elem(b,"small","");
+      }
       b.setAttribute("aria-pressed",(model[key]??0)===i);
     });
   }
+}
+function selectClosetOption(box, button, group) {
+  // Keep the dialog, focus and expanded details intact while changing the look.
+  for (const option of box.querySelectorAll(group))
+    option.setAttribute("aria-pressed", option === button);
+  box.querySelector(".petDetails summary svg").style.color = petStyle().fur;
+  refreshLookCards();
+  syncMini();
+  save();
 }
 function closet() {
   closeSettings();
   const box = dlg("Гардероб Луми"),
     pet = petInfo();
-  elem(box, "h3", pet.description);
+  elem(box, "h3", pet.description).id="closetLevel";
   const progress = elem(box, "progress");
-  progress.setAttribute("aria-label",pet.description);
+  progress.id="closetProgress";
   progress.max = 1;
-  const gates = [0, 15, 60, 180, 600];
-  progress.value =
-    pet.level === 5
-      ? 1
-      : (stats.total / 60000 - gates[pet.level - 1]) /
-        (gates[pet.level] - gates[pet.level - 1]);
+  mountLookbook(box);
   elem(
     box,
     "p",
@@ -111,21 +164,21 @@ function closet() {
     btn(
       box,
       "Показать Луми на островке",
-      () => {
+      (event) => {
         styleChange("pet", true);
         if (state.appearance.place === "hide") toggleIsland();
-        closet();
+        event.currentTarget.remove();
       },
       "primary",
     );
   elem(box, "h3", "Окрас");
   for (const [k, c] of Object.entries({ [themeCoat]: themeFur(), ...coats })) {
     const b = btn(box, k, () => {
-      delete state.rare;state.coat = k;
-      syncMini();
-      save();
-      closet();
+      delete state.rare;
+      state.coat = k;
+      selectClosetOption(box, b, "[data-coat]");
     });
+    b.dataset.coat = k;
     b.style.borderBottom = "3px solid " + c;
     b.setAttribute("aria-pressed", !rareColor() && chosenCoat() === k);
   }
@@ -136,14 +189,14 @@ function closet() {
     const locked = level > pet.level;
     const b = btn(
       box,
-      label + (locked ? " · " + gates[level - 1] + " мин" : ""),
+      label + (locked ? " · " + levelMinutes[level - 1] + " мин" : ""),
       () => {
         state.outfit = i;
-        syncMini();
-        save();
-        closet();
+        selectClosetOption(box, b, "[data-outfit-level]");
       },
     );
+    b.dataset.outfitLevel=level;
+    b.dataset.outfitName=label;
     b.disabled = locked;
     b.setAttribute("aria-pressed", petStyle().look === i);
   });
@@ -152,6 +205,7 @@ function closet() {
     "p",
     "Открывай новые вещи за время прослушивания. В невидимке прогресс приостановлен.",
   );
+  updateClothing(Math.floor(stats.total/60000));
 }
 function syncStudio() {
   const visual = !state.gaming &&
@@ -254,60 +308,12 @@ function drawSpectrum(values) {
     (b, i) => (b.style.transform = "scaleY(" + (0.05 + values[i] / 270) + ")"),
   );
 }
-function parseLyrics(raw) {
-  const rows = [];
-  for (const line of raw.split(/\r?\n/)) {
-    const words = line.replace(/\[\d+:\d+(?:[.:]\d+)?\]/g, "").trim();
-    for (const [, m, s, f] of line.matchAll(/\[(\d+):(\d+)(?:[.:](\d+))?\]/g))
-      rows.push({
-        ms: (+m * 60 + +s + Number("0." + (f || "0"))) * 1000,
-        words,
-      });
-  }
-  return rows.sort((a, b) => a.ms - b.ms);
-}
-function updateLyrics() {
-  if (!document.body.classList.contains("cinema")) return;
-  const key = current ? "luma-lrc:" + waveKey(current) : "";
-  if (lyricKey !== key) {
-    cancelText();lyricKey = key;
-    lyrics = parseLyrics(localStorage.getItem(key) || "");
-    lyricIndex = -2;
-    if(!lyrics.length && current)findText(current,key);
-  }
-  const i = lyrics.findLastIndex((r) => r.ms <= pos);
-  if (i === lyricIndex) return;
-  lyricIndex = i;
-  $("verse").textContent = lyrics[i]?.words || "";
-  $("importLrc").textContent = lyrics.length ? "Заменить LRC" : textRequest ? "Ищем текст…" : "＋ Текст .lrc";
-}
 function cinemaInit() {
   const pane = elem(document.body, "div", "", "theatre");
-  elem(pane, "div").id = "verse";
+
   const spec = elem(pane, "div");
   spec.id = "spectrum";
   for (let i = 0; i < 44; i++) elem(spec, "i");
-  const file = elem(pane, "input");
-  file.type = "file";
-  file.accept = ".lrc";
-  file.hidden = true;
-  btn(pane, "＋ Текст .lrc", () => file.click()).id = "importLrc";
-  file.onchange = async () => {
-    const f = file.files[0],
-      key = lyricKey;
-    file.value = "";
-    if (!f || !key) return;
-    try {
-      if (f.size > 150000) throw Error();
-      const raw = await f.text();
-      if (!parseLyrics(raw).length) throw Error();
-      localStorage.setItem(key, raw);
-      lyricKey = "";
-      updateLyrics();
-    } catch {
-      notify("Нужен LRC с временными метками до 150 КБ и свободное место");
-    }
-  };
   addEventListener("message", (e) => {
     if (
       e.origin === "https://w.soundcloud.com" &&
@@ -424,15 +430,14 @@ function systemResult(type, on, ok, failed = 0) {
   el.disabled = false;
 }
 function whatsNew() {
-  const b = dlg("Что нового · Luneko 2.1.2");
+  const b = dlg("Что нового · Luneko 2.1.3");
   for (const [name, desc] of [
-    ["Вкладки", "Перетащи название вкладки, чтобы изменить порядок. Luneko запомнит его."],
-    ["Лайки SoundCloud", "Открой публичный профиль и нажми «Перенести в „Мои лайки“». Уже добавленные треки останутся на месте."],
-    ["Скорость и тон", "Нажми на скорость рядом с громкостью. Выбери Daycore, оригинал или Nightcore с шагом 0,01×."],
-    ["Островок", "Компактный режим теперь работает с любой темой."],
-    ["Луми", "Поймай пять рыбок или лопни семь пузырьков, чтобы позаботиться о Луми."],
-    ["Клавиши для игр", "В настройках открой «Ещё» → «Назначить клавиши» → «Для игр». Если одно сочетание занято, остальные продолжат работать."],
-    ["Меню", "Обновления теперь в начале меню. Совместное прослушивание временно скрыто. Статистика осталась в Luneko Wrapped."],
+    ["Мои образы", "Открой «Луми → Гардероб → Мои образы». Сохрани до десяти комплектов и переключай их одним нажатием."],
+    ["День и ночь", "Сохрани два образа и включи «Менять по времени». Луми переоденется в 08:00 и 22:00 по времени компьютера."],
+    ["Новая одежда", "Слушай музыку, чтобы открыть 11 вещей. Бант появится через 5 минут, пижама через 4 часа. Уже накопленное время учитывается."],
+    ["Моя волна", "Исправили подбор после пропуска и переход из волны в лайки. При неудачном запуске новой волны очередь сохраняется."],
+    ["Островок", "Попробуй «Сияние» или настрой прозрачность темы «Стекло»."],
+    ["Лайки SoundCloud", "Исправили загрузку больших коллекций и перенос при обрыве связи."],
   ]) {
     elem(b, "h3", name);
     elem(b, "p", desc);
@@ -445,7 +450,7 @@ function setPrivate(on) {
     clearMomentSeek();
   }
   if(on){cancelStart();endRoom()}
-  state.privateMode = on;cancelText();lyricKey="";updateLyrics();
+  state.privateMode = on;
   if (listen) {
     listen.logged = on;
     listen.recorded = on;
@@ -473,6 +478,12 @@ function setPrivate(on) {
   );
 }
 function initTwo() {
+  // Older builds allowed all clothing regardless of listening time.
+  for (const [key, items] of Object.entries(clothing)) {
+    const index = state.lumiDetails?.[key];
+    if (index && (!items[index] || stats.total < items[index][1] * 60000))
+      state.lumiDetails[key] = 0;
+  }
   state.fx ??= flatFX();
   state.presets ??= [];
   state.glass ??= true;
@@ -575,8 +586,8 @@ function initTwo() {
     });
   });
   cinemaInit();
-  if (!window.islandLaunch && localStorage.getItem("luma_seen") !== "2.1.2") {
-    localStorage.setItem("luma_seen", "2.1.2");
+  if (!window.islandLaunch && localStorage.getItem("luma_seen") !== "2.1.3") {
+    localStorage.setItem("luma_seen", "2.1.3");
     if (
       state.lastTab && (stats.plays || state.mixes.length || hearts().length)
     )

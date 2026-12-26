@@ -12,9 +12,9 @@ function setFull(active) {
   btn.setAttribute("aria-label", btn.title);
   btn.innerHTML = icon(active ? "shrink" : "expand");
   document.body.classList.toggle("cinema", active);
-  if(!active){cancelText();lyricKey=""}
+  
   renderWash();
-  syncStudio();updateLyrics();
+  syncStudio();
   window.ipc?.postMessage(active ? "window:full" : "window:normal");
   if (active) window.scrollTo(0, 0);
 }

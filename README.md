@@ -6,17 +6,23 @@
 
 Windows 10 и 11 · x64 · Русский интерфейс
 
-[**Скачать установщик Luneko для Windows x64**](https://github.com/Luma5553/Luneko/releases/download/v2.1.2/1-Luneko-Setup-x64.exe)　 · 　[Офлайн-установщик](https://github.com/Luma5553/Luneko/releases/download/v2.1.2/Luneko-Setup-Offline-x64.exe)　 · 　[Все версии](https://github.com/Luma5553/Luneko/releases)
+[**Скачать установщик Luneko для Windows x64**](https://github.com/Luma5553/Luneko/releases/download/v2.1.3/1-Luneko-Setup-x64.exe)　 · 　[Офлайн-установщик](https://github.com/Luma5553/Luneko/releases/download/v2.1.3/Luneko-Setup-Offline-x64.exe)　 · 　[Все версии](https://github.com/Luma5553/Luneko/releases)
 
 <img src="./Player.png" width="900" alt="Главное окно Luneko с обложкой, очередью и управлением воспроизведением">
 
 </div>
 
-## Открытый код · Luneko 2.1.2
+## Открытый код · Luneko 2.1.3
 
 Код плеера доступен по [лицензии MIT](LICENSE). Можно [собрать Luneko самостоятельно](BUILD.md), изучить [интерфейс](ui/), [код для Windows](src/) и [установщик](installer/Luma.nsi). Контрольные суммы файлов опубликованы в [SHA256SUMS](SHA256SUMS).
 
-Перетаскивай вкладки, переноси лайки SoundCloud одной кнопкой и меняй скорость прямо в плеере. В компактном островке доступны все темы. Во вкладке Луми появились две мини-игры.
+### Новый гардероб Луми
+
+Открывай одежду за прослушивания. Бант появится через 5 минут, свитер через 10 минут, а пижама через 4 часа. Уже накопленное время учитывается.
+
+В **Луми → Гардероб → Мои образы** можно сохранить до 10 комплектов. Выбери два образа и включи «Менять по времени», чтобы Луми сам переодевался в 08:00 и 22:00.
+
+<img src="./Looks.png" width="360" alt="Мои образы Луми и настройка дневного и ночного комплектов">
 
 ## Первый запуск
 

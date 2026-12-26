@@ -90,31 +90,40 @@ function copySoundCloudLikes(items, partial = false) {
     return;
   }
   syncHeartOrder();
+  if (additions.length && radio && !radio.seed && radio.mode !== "anti")
+    refillWave(true);
   persistStats();
   render();
   notify((partial?"Только доступные треки. ":"")+(additions.length
     ? "Добавлено в «Мои лайки» · "+additions.length
     : items.some(t=>!t.collection)?"Все треки уже в лайках":"Нет треков для переноса"));
 }
+function cachedLikesOnly() {
+  return likes.length > 0 && (!feed || (feed.state === "stalled" && !feed.loaded.length));
+}
 function transferLikes() {
   if(!state.profile || loading || feed?.copy) return;
+  if (cachedLikesOnly()) return copySoundCloudLikes(likes, true);
   if(feed && ["loading","more"].includes(feed.state)){
     feed.copy=true;
     loadMoreLikes(true);
-  } else copySoundCloudLikes(feed?.state==="done" && feed.loaded.length ? feed.loaded : likes,feed?.state!=="done");
+  } else if (feed) {
+    copySoundCloudLikes(feed.loaded, feed.state !== "done");
+  }
 };
 function pagingUI() {
   const active = inLikes && state.profile && feed && !editing;
   const copy=$("copyLikes");
   copy.hidden=!(inLikes && state.profile && !editing);
-  copy.disabled=!!feed?.copy || loading || (!likes.length && !["loading","more"].includes(feed?.state));
-  copy.textContent=feed?.copy?"Переносим · "+feed.loaded.length:"Перенести в «Мои лайки»";
+  copy.disabled=!!feed?.copy || loading || (!cachedLikesOnly() && !feed?.loaded.length && !["loading","more"].includes(feed?.state));
+  copy.textContent=feed?.copy?"Переносим · "+feed.loaded.length:
+    cachedLikesOnly() ? "Перенести сохранённые лайки" : "Перенести в «Мои лайки»";
   $("likePaging").hidden = !active || feed.state === "done";
   if (!active) return;
   const count = feed.loaded.length;
   $("loadAll").hidden = feed.all || feed.state === "stalled";
   $("likeProgress").textContent =
-    feed.state === "stalled"
+    ["stalled", "done"].includes(feed.state)
       ? likes.length
         ? "Показаны доступные записи. Для повтора нажмите ↻."
         : "Лайки не найдены или страница недоступна."
@@ -185,10 +194,16 @@ function receiveLikes(token, rows, status) {
     f.old = [];
     f.known.clear();
     f.order.clear();
+    // The visible list may still contain cached songs or the playing track.
+    // Only copy rows confirmed during this refresh.
     if (!f.loaded.length && !likes.length) fallbackLikes(token);
+    else if (!f.loaded.length && f.copy) {
+      f.copy = false;
+      notify("Лайки не обновились. Можно перенести сохранённые или повторить загрузку.");
+    }
     else if(f.copy){
       f.copy=false;
-      copySoundCloudLikes(status==="done"?f.loaded:likes,status!=="done");
+      copySoundCloudLikes(f.loaded,status!=="done");
     }
   }
   pagingUI();
@@ -206,14 +221,15 @@ async function fallbackLikes(token) {
       profile.url + "/likes",
       true,
     );
-    if (token !== requestId || !state.profile || likes.length) return;
+    if (token !== requestId || feed?.token !== token || state.profile !== profile || !items.length) return;
     replaceLikes(items);
+    feed.loaded = likes.slice();
     list();
     pagingUI();
   } catch {} finally {
     if(feed?.token===token && feed.copy){
       feed.copy=false;
-      copySoundCloudLikes(likes,true);
+      copySoundCloudLikes(feed.loaded,true);
       pagingUI();
     }
   }

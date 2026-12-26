@@ -217,8 +217,6 @@ fn main() {
     // Wait for the saved visibility preference before showing the overlay.
     let proxy = events.create_proxy();
     let presence_tx = presence::worker(events.create_proxy());
-    let tint_busy = std::sync::atomic::AtomicBool::new(false);
-    let tint_busy=Arc::new(tint_busy);
     let updates = updates::Updater::new(events.create_proxy());
     let (drop_tx,drop_lib,drop_reg)=(proxy.clone(),library.clone(),registry.clone());
     let view = network::builder(&mut context)
@@ -248,6 +246,7 @@ fn main() {
                     include_bytes!("../ui/motion.js"),
                 ),
                 "/care.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/care.js")),
+                "/looks.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/looks.js")),
                 "/next.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/next.js")),
                 "/luneko.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/luneko.js")),
                 "/v2.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/v2.js")),
@@ -304,7 +303,7 @@ fn main() {
                         .next()
                         .and_then(|id| reader.lock().ok()?.get(id).cloned());
                     file.and_then(|p| {
-                        if path.starts_with("/lyrics/") {media::lyrics(&p)} else if path.starts_with("/art/") {
+                        if path.starts_with("/art/") {
                             media::cover(&p)
                         } else if path.starts_with("/audio/") {
                             media::stream(&p, &req)
@@ -341,17 +340,6 @@ fn main() {
             if msg == "desktop:game" {
                 let active=desktop::gaming();
                 let _=proxy.send_event(format!("window.gameState?.({active})"));
-                return;
-            }
-            if msg == "desktop:color" {
-                use std::sync::atomic::Ordering;
-                if tint_busy.swap(true,Ordering::Relaxed){return;}
-                let busy=tint_busy.clone();
-                let tx=proxy.clone();
-                thread::spawn(move||{
-                    let tint=desktop::wallpaper();busy.store(false,Ordering::Relaxed);
-                    let _=tx.send_event(format!("window.desktopTone?.('#{tint:06x}')"));
-                });
                 return;
             }
             if let Some(data)=msg.strip_prefix("export:"){

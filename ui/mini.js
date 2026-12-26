@@ -190,7 +190,7 @@ remote.onmessage = ({ data }) => {
   const design = data.layout || {};
   document.body.dataset.skin = design.skin || "glass";
   document.body.classList.toggle("compact",!!design.compact||design.skin==="compact");
-  if(/^#[a-f0-9]{6}$/i.test(data.wallTone))document.body.style.setProperty("--wallTone",data.wallTone);
+  document.body.style.setProperty("--glassAlpha",(100-(design.transparency??20))+"%");
   kitten.classList.toggle("loud",data.playing&&data.volume>=80);
   document.body.classList.toggle("gaming", !!data.gaming);
   motion.update();

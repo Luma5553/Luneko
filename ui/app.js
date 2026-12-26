@@ -330,7 +330,29 @@ function fetchRows() {
       });
   }
 }
+// Preserve the pressed row through metadata callbacks. A detached row loses
+// its click even if a visually identical one is rendered under the pointer.
+let pressedLike = null, pendingLikeRefresh = false;
+$("queue").addEventListener("pointerdown", (e) => {
+  if (!radio || !favorites || !e.isPrimary || e.button !== 0 || !e.target.closest(".row")) return;
+  pressedLike = e.pointerId;
+}, true);
+function releaseLike(e) {
+  if (pressedLike === null || (e.type !== "blur" && e.pointerId !== pressedLike)) return;
+  pressedLike = null;
+  if (pendingLikeRefresh) setTimeout(() => {
+    if (pendingLikeRefresh && pressedLike === null) list();
+  }, 0);
+}
+window.addEventListener("pointerup", releaseLike, true);
+window.addEventListener("pointercancel", releaseLike, true);
+window.addEventListener("blur", releaseLike);
 function list() {
+  if (pressedLike !== null && favorites && radio) {
+    pendingLikeRefresh = true;
+    return;
+  }
+  pendingLikeRefresh = false;
   animateLibrary();
   waveUI();
   pagingUI();
@@ -440,11 +462,21 @@ function list() {
         }
         return;
       }
-      if(t !== current && radio) earlySkip();
+      const switchToLikes = !!radio && (favorites || inLikes);
+      const switchingTrack = !!radio && t !== current;
       leaveWave();
+      if (switchingTrack) earlySkip();
       playingSet = listContext();
       playingLikes = inLikes;
       if (t === current) {
+        if (switchToLikes) {
+          stopBlend();
+          controls();
+          list();
+          save();
+          if (!playing && !waiting) play();
+          return;
+        }
         list();
         save();
         toggle();
@@ -545,7 +577,7 @@ function render() {
 let lastBar=-1,lastClock=0;
 function progress(ms) {
   pos = Math.max(0, ms || 0);
-  updateLyrics();
+
   countProgress(pos);
   listenProgress(pos);
   maybeBlend();
@@ -636,7 +668,6 @@ function menu(t, b) {
     else action("Играть следующим", "next", () => enqueueNext(t));
   }
   action(t.liked ? "Убрать из лайков" : "В лайки", "heart", () => favorite(t));
-  action("В капсулу времени","plus",()=>capsuleForm(t));
   action("Карточка трека","plus",()=>shareCard(t));
   action("В плейлист", "plus", () => choosePlaylist(t));
   action("Радио по треку", "radio", () => startWave(false, t));
@@ -1593,7 +1624,7 @@ function syncMini() {
   remote.postMessage({
     pet:
       state.appearance?.pet !== false ? { ...petInfo(), ...petStyle() } : null,
-    wallTone, layout:state.islandDesign, gaming:!!state.gaming,
+    layout:state.islandDesign, gaming:!!state.gaming,
     trackId: current?.id,
     duration: current?.duration || 0,
     pos,

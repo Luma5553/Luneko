@@ -20,6 +20,7 @@
   }
   function scan() {
     if (paused || finished) return;
+    const previousCount = seen.size;
     const items = [];
     const list = search
       ? document.querySelector("li.searchList__item")?.parentElement
@@ -68,7 +69,8 @@
         if (items.length === 40) send(items.splice(0), "loading");
       }
     }
-    stalls = items.length ? 0 : stalls + 1;
+    // A full 40-row batch may already have been sent and emptied above.
+    stalls = seen.size > previousCount ? 0 : stalls + 1;
     let state = "loading";
     if (related && items.length) {
       finished = true;

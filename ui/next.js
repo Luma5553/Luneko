@@ -1,6 +1,5 @@
 "use strict";
 let libraryPage = "",
-  capsuleTimer,
   room = null,
   importJob = null;
 function animatePage(node) {
@@ -27,10 +26,8 @@ function animateLibrary() {
 function nextDialog(title) {
   $("dlgBack").hidden = ![
     "Перенос музыки",
-    "Капсула времени",
     "Слушать вдвоём",
     "Гость",
-    "Отправить в будущее",
     "Как пользоваться",
   ].includes(title);
   $("dlgBack").onclick = () => {
@@ -114,7 +111,7 @@ function helpPanel() {
     ],
     [
       "Собрать коллекцию",
-      "Нажми на сердечко, чтобы поставить лайк. В меню ⋯ рядом с треком можно добавить его в плейлист или отложить на будущее.",
+      "Нажми на сердечко, чтобы поставить лайк. В меню ⋯ рядом с треком можно добавить его в плейлист или поделиться карточкой.",
     ],
     [
       "Запустить волну",
@@ -135,15 +132,6 @@ function homeMenu() {
   menuRow(box, hasUpdate ? "Обновить Luneko" : "Обновления",
     hasUpdate ? "Доступна новая версия" : "Проверить версию и посмотреть изменения",
     () => guestPanel("updates"), "refresh");
-  menuRow(
-    box,
-    "Капсула времени",
-    state.capsules.length
-      ? "Сохранено · " + state.capsules.length
-      : "Отложить трек до выбранной даты",
-    capsules,
-    "heart",
-  );
   menuRow(
     box,
     "Перенос музыки",
@@ -177,97 +165,21 @@ function homeMenu() {
 function bugReport() {
   link("https://t.me/squid_gamer_SEASON_3_SAN_GEHYN");
 }
-function capsuleForm(track) {
-  if (!track) return;
-  const box = dlg("Отправить в будущее");
-  elem(box, "p", track.artist + " · " + track.title);
-  const when = elem(box, "input");
-  when.type = "datetime-local";
-  const d = new Date(Date.now() + 86400000);
-  when.value = new Date(+d - d.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-  const note = elem(box, "input");
-  note.placeholder = "Записка себе";
-  note.maxLength = 160;
-  const error = elem(box, "p");
-  btn(
-    box,
-    "Сохранить капсулу",
-    () => {
-      const at = when.value ? new Date(when.value).getTime() : 0;
-      if (!(at > Date.now())) return text(error, "Выбери время в будущем");
-      state.capsules.push({ at, track, note: note.value.trim() });
-      state.capsules.sort((a, b) => a.at - b.at);
-      save();
-      checkCapsules();
-      capsules();
-    },
-    "primary",
-  );
-  btn(box, "Отмена", capsules);
-}
-function checkCapsules() {
-  clearTimeout(capsuleTimer);
-  const due = state.capsules.filter((c) => c.at <= Date.now() && !c.seen);
-  $("guest").classList.toggle("capsReady", due.length > 0);
-  if (due.length) notify("Капсула готова · Меню → Капсула времени");
-  const next = state.capsules.find((c) => c.at > Date.now());
-  if (next)
-    capsuleTimer = setTimeout(
-      () => {
-        checkCapsules();
-        if (
-          $("libraryDialog").open &&
-          $("dlgTitle").textContent === "Капсула времени"
-        )
-          capsules();
-      },
-      Math.min(2147483000, next.at - Date.now() + 50),
-    );
-}
-function capsules() {
-  const box = dlg("Капсула времени");
-  elem(
-    box,
-    "p",
-    "Капсулы хранятся на этом компьютере. В назначенное время или при следующем запуске появится напоминание.",
-  );
-  if (current)
-    btn(box, "Отложить текущий трек", () => capsuleForm(current), "primary");
-  for (const c of state.capsules) {
-    const due = c.at <= Date.now();
-    elem(box, "h3", new Date(c.at).toLocaleString("ru-RU"));
-    if (due) {
-      c.seen = true;
-      elem(box, "p", c.note);
-      btn(box, "▶ " + c.track.title, () => {
-        dismiss();
-        insert([c.track]);
-      });
-    } else elem(box, "p", "Откроется позже");
-    const del = btn(box, "Удалить", () => {
-      text(del, "Подтвердить удаление");
-      del.onclick = () => {
-        state.capsules.splice(state.capsules.indexOf(c), 1);
-        save();
-        capsules();
-      };
-    });
-  }
-  save();
-  checkCapsules();
-}
 function islandThemes(box, preview, o) {
   const themes = {
     glass: "Стекло",
     amoled: "AMOLED",
 
     neon: "Неон",
-    chameleon:"Хамелеон",
+    aurora:"Сияние",
   };
   const row = elem(box, "div", "", "segments");
+  const glass=rangeRow(box,"Прозрачность",0,85,o.transparency??20,v=>{
+    o.transparency=v; paint(); syncMini(); save();
+  },"%");
   function paint() {
+    glass.parentElement.hidden=(o.skin||"glass")!=="glass";
+    preview.style.setProperty("--glassAlpha", (100-(o.transparency??20))+"%");
     preview.dataset.skin = o.skin || "glass";row.classList.add("skinOptions");
     for (const b of row.children)
       b.setAttribute("aria-pressed", b.dataset.id === preview.dataset.skin);
@@ -276,7 +188,7 @@ function islandThemes(box, preview, o) {
     const b = elem(row, "button", title);
     b.dataset.id = key;
     b.onclick = () => {
-      o.skin = key;paletteTick(true);
+      o.skin = key;
       paint();
       syncMini();
       save();
@@ -291,13 +203,8 @@ function islandThemes(box, preview, o) {
   });
 }
 function initNext() {
-  state.capsules = Array.isArray(state.capsules)
-    ? state.capsules
-        .filter((c) => c?.track?.title && Number.isFinite(c.at))
-        .sort((a, b) => a.at - b.at)
-    : [];
   cleanQueue();
-  checkCapsules();
+
   performanceMode(state.manualGaming ?? !!state.gaming, true);
 
   $("bringList").onclick = importPanel;
@@ -325,6 +232,29 @@ function initNext() {
 }
 
 // Import metadata only. Keep the original order and let the user review matches.
+function copiedTracks(html) {
+  if (!html || html.length > 3000000) return "";
+  // Only read labels in inert clipboard markup. Never attach its nodes to the page.
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const songs = [];
+  let title = "", artist = "";
+  function finish() {
+    if (title && artist) songs.push(artist+" — "+title);
+    title = artist = "";
+  }
+  for (const link of template.content.querySelectorAll("a[href]")) {
+    let url;
+    try { url = new URL(link.getAttribute("href")); } catch { continue; }
+    if (!/^(open\.spotify\.com|music\.yandex\.(ru|com|kz|by)|music\.ya\.ru)$/.test(url.hostname)) continue;
+    const label = link.textContent.replace(/\s+/g," ").trim();
+    if (!label || /^https?:/.test(label)) continue;
+    if (/\/track\//.test(url.pathname)) {finish();title=label;}
+    else if (/\/artist\//.test(url.pathname) && !artist) artist=label;
+  }
+  finish();
+  return songs.join("\n");
+}
 function parseSongs(raw) {
   const s = raw.replace(/^\uFEFF/, "").trim(),
     songs = [],
@@ -341,18 +271,19 @@ function parseSongs(raw) {
   if (/^[{[]/.test(s)) {
     const data = JSON.parse(s),
       p = data.result || data;
-    const rows = Array.isArray(p) ? p : p.tracks?.items || p.tracks || p.items;
+    const rows = Array.isArray(p) ? p : p.tracks?.items || p.tracks || p.items || p.playlists?.[0]?.items;
     if (!Array.isArray(rows)) throw Error();
     for (const item of rows) {
       const t = item?.track || item;
       if (t)
         add(
-          t.artists?.[0]?.name || t.artists?.[0] || t.artistName || t.artist,
-          t.trackName || t.title || t.name,
+          t.artists?.[0]?.name || t.artists?.[0] || t.artistName || t.artist || t.master_metadata_album_artist_name,
+          t.trackName || t.title || t.name || t.master_metadata_track_name,
         );
     }
   } else {
-    const lines = s.split(/\r?\n/);
+    const lines = s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    if(!lines.length)throw Error();
     const sep = ["\t", ";", ","].find((c) => lines[0].includes(c));
     function cells(line) {
       const out = [""];
@@ -376,13 +307,25 @@ function parseSongs(raw) {
     const n = header.findIndex((x) =>
       /^(track name|track|title|name|название(?: трека)?|трек)$/.test(x),
     );
+    let pending=[];
     for (const line of lines.slice(a >= 0 && n >= 0 ? 1 : 0)) {
+      if (/^\d{1,2}:\d{2}$/.test(line)) {
+        if(pending.length>=2)add(pending[1],pending[0]);
+        pending=[];
+        continue;
+      }
+      if (/^(?:\d+[.)]?|https?:\/\/|spotify:track:)/i.test(line) && !/\s/.test(line))continue;
       const cols = cells(line);
       if (a >= 0 && n >= 0) add(cols[a], cols[n]);
       else {
-        const pair = line.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+        const pair = line.replace(/^\d+[.)]?\s+/,"").match(/^(.+?)\s+[-–—]\s+(.+)$/);
         if (pair) add(pair[1], pair[2]);
+        else if(line.includes("\t") && /\d+:\d\d$/.test(line)){
+          const parts=line.split("\t").filter(v=>v&&!/^\d+$/.test(v));
+          if(parts.length>=3)add(parts[1],parts[0]);
+        }
         else if (cols.length === 2) add(...cols);
+        else pending.push(line);
       }
     }
   }
@@ -439,7 +382,7 @@ function importPanel() {
   elem(
     box,
     "p",
-    "Скопируй названия песен из Spotify или Яндекс Музыки. Вставь их по одной на строку или выбери файл. Ссылка на плейлист не подойдёт.",
+    "Выдели песни вместе с исполнителями на сайте Spotify или Яндекс Музыки. Скопируй их и нажми «Вставить список».",
   );
   const title = elem(box, "input");
   title.placeholder = "Название плейлиста (по желанию)";
@@ -460,12 +403,40 @@ function importPanel() {
     "Сначала проверим твою библиотеку. Названия и исполнителей недостающих песен отправим в поиск SoundCloud.",
   );
   const error = elem(box, "p");
+  const preview=()=>{
+    try {text(error,"Распознано треков · "+parseSongs(area.value).length)}
+    catch {text(error,!area.value?"":/^https?:|^spotify:/i.test(area.value.trim())
+      ?"Скопируй сами строки с песнями, а не ссылку на плейлист."
+      :"Нужны названия и исполнители. Можно вставить до 300 песен.")}
+  };
+  area.oninput=preview;
+  area.onpaste=e=>{
+    const songs=copiedTracks(e.clipboardData?.getData("text/html"));
+    if(!songs)return;
+    e.preventDefault();
+    area.setRangeText(songs,area.selectionStart,area.selectionEnd,"end");
+    preview();
+  };
+  const paste=btn(box,"Вставить список",async()=>{
+    try{
+      let raw="";
+      if(navigator.clipboard.read){
+        const [item]=await navigator.clipboard.read();
+        if(item?.types.includes("text/html"))raw=copiedTracks(await (await item.getType("text/html")).text());
+        if(!raw&&item?.types.includes("text/plain"))raw=await (await item.getType("text/plain")).text();
+      }else raw=await navigator.clipboard.readText();
+      if(!raw||raw.length>500000)throw Error();
+      area.value=raw;
+      preview();
+    }catch{area.focus();text(error,"Нажми Ctrl + V в поле со списком песен.")}
+  });
+  pick.before(paste);
   file.onchange = async () => {
     try {
       const f = file.files[0];
       if (!f || f.size > 3000000) throw Error();
       area.value = await f.text();
-      pick.textContent=f.name;error.textContent="";
+      pick.textContent=f.name;preview();
       if (!title.value) title.value = f.name.replace(/\.[^.]+$/, "");
     } catch {
       text(error, "Не удалось открыть файл до 3 МБ");

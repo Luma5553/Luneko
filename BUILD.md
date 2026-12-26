@@ -1,4 +1,4 @@
-# Сборка Luneko 2.1.2 для Windows x64
+# Сборка Luneko 2.1.3 для Windows x64
 
 Для релиза использованы Rust 1.100.0 с хостом `x86_64-pc-windows-gnu` и MinGW-w64 из w64devkit. Установите Rust через rustup и добавьте каталог `bin` из w64devkit в PATH, чтобы были доступны gcc и windres. Для запуска нужен Microsoft Edge WebView2 Runtime.
 
@@ -43,6 +43,10 @@ node tests/player.cjs
 node tests/library.cjs
 node tests/tabs.cjs
 node tests/rate.cjs
+node tests/personal.cjs
+node tests/wave-click.cjs
+node tests/likes-batches.cjs
+node tests/looks.cjs
 ```
 
 Тесты запускают Edge в фоновом режиме и проверяют интерфейс на локальных данных. Сетевые запросы к SoundCloud в тестах отключены.

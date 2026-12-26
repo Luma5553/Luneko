@@ -190,9 +190,8 @@ function waveUI() {
   $("waveUndo").hidden = !state.taste.hidden.length;
   for (const b of $("waveModes").children)
     b.setAttribute("aria-pressed", b.dataset.mix === radio.mode);
-  const source = radio.sources.get(waveKey(current));
-  const reason = source
-    ? "По треку «" + source.title + "»"
+  const reason = radio.sources.has(waveKey(current))
+    ? "Открытие · Моя волна"
     : current.liked
       ? "Из моих лайков"
       : likes.includes(current)
@@ -215,18 +214,25 @@ function waveUI() {
           ? "Радио · " +
             radio.seed.title +
             (radio.search && !radio.pool.length ? " · Ищем похожее…" : "")
+          : usesLikes()
+            ? (radio.byLikes ? "Волна по моим лайкам" : "Моя волна · по лайкам")
+              + (radio.sources.has(waveKey(current)) ? " · Открытие" : "")
           : radio.search && !radio.pool.length
             ? "Ищем похожую музыку на SoundCloud…"
-            : radio.byLikes && current.liked
-              ? "Волна по моим лайкам"
-              : reason,
+            : reason,
   );
+}
+function usesLikes() {
+  return !!radio && !radio.seed && radio.mode !== "anti" &&
+    (radio.byLikes || hearts().some(t=>!t.pending && !t.collection) ||
+      likes.some(t=>!t.pending && !t.collection));
 }
 function waveLibrary() {
   const all = new Map();
   if (radio?.seed) all.set(waveKey(radio.seed), radio.seed);
-  if (radio?.byLikes) {
-    for (const t of hearts()) if (!t.pending) all.set(waveKey(t), t);
+  if (usesLikes()) {
+    for (const t of radio.byLikes ? hearts() : [...likes,...hearts()])
+      if (!t.pending && !t.collection) all.set(waveKey(t), t);
     return all;
   }
   for (const t of [
@@ -347,7 +353,8 @@ function wavePicker() {
         avoided.set(entry.genre, (avoided.get(entry.genre) || 0) + entry.skips);
     }
   const anti = radio.mode === "anti" ? antiProfile() : null;
-  const library = waveLibrary(),
+  const personalized = usesLikes(),
+    library = waveLibrary(),
     fav = new Set(likes.map(waveKey));
   const taste = state.taste,
     hidden = new Set([...taste.hidden, ...radio.failed]);
@@ -365,7 +372,7 @@ function wavePicker() {
     ...radio.pool.filter(
       (t) =>
         !library.has(waveKey(t)) &&
-        (!radio.byLikes ||
+        (!personalized ||
           library.has(waveKey(radio.sources.get(waveKey(t)) || {}))),
     ),
   ]) {
@@ -514,10 +521,10 @@ function wavePicker() {
 function wavePath(t) {
   return t?.url?.match(/^https:\/\/soundcloud\.com(\/[\w-]+\/[\w-]+)\/?$/)?.[1];
 }
-function cancelDiscovery() {
-  if (!radio?.search) return;
-  clearTimeout(radio.search.timer);
-  radio.search = null;
+function cancelDiscovery(session = radio) {
+  if (!session?.search) return;
+  clearTimeout(session.search.timer);
+  session.search = null;
   window.ipc?.postMessage("wave:cancel");
 }
 function discover(pick, warming = false) {
@@ -536,7 +543,7 @@ function discover(pick, warming = false) {
     (!roots.size || radio.searched.size >= Math.min(5, roots.size))
   )
     return;
-  if (radio.byLikes && !roots.size) return;
+  if (usesLikes() && !roots.size) return;
   let anchor = roots.size
     ? chooseRoot(roots)
     : radio.seed &&
@@ -599,7 +606,7 @@ function discover(pick, warming = false) {
       if (radio?.search?.id !== id) return;
       cancelDiscovery();
       if (moreRoots) discover(null, true);
-      list();
+      if (waveVisible()) list();
     }, 20000),
   };
   window.ipc.postMessage("wave:" + id + ":" + wavePath(anchor));
@@ -611,7 +618,7 @@ function receiveWave(id, items) {
   radio.search = null;
   const existing = waveLibrary();
   const added = [];
-  const valid = !radio.byLikes || existing.has(waveKey(anchor));
+  const valid = !usesLikes() || existing.has(waveKey(anchor));
   for (const t of valid ? items : []) {
     if (!radio.seed && radio.mode !== "anti" && added.length >= 12) break;
     const key = waveKey(t);
@@ -633,7 +640,7 @@ function receiveWave(id, items) {
     if (!keep.has(k)) radio.sources.delete(k);
   if (added.length && !blend?.audible) refillWave(true);
   if (moreRoots && !radio.search) discover(null, true);
-  list();
+  if (waveVisible()) list();
 }
 function refillWave(rebuild = false) {
   if (!radio) return;
@@ -652,6 +659,7 @@ function refillWave(rebuild = false) {
     radio.future.push(t);
   }
   discover(pick);
+  if (blend && blend.track !== blendTarget()) stopBlend();
 }
 function startWave(byLikes = false, seedTrack = null, moment = null) {
   if (
@@ -664,9 +672,8 @@ function startWave(byLikes = false, seedTrack = null, moment = null) {
     set: playingSet,
     likes: playingLikes,
   };
-  if (radio) leaveWave();
-  upNext = null;
-  resetShelf();
+  // Keep the old session intact until the new selection has a playable track.
+  const previous = radio;
   radio = {
     byLikes,
     original,
@@ -692,7 +699,7 @@ function startWave(byLikes = false, seedTrack = null, moment = null) {
     errors: 0,
   };
   const library = waveLibrary();
-  const likedRoots = byLikes && radio.mode !== "known" ? waveRoots() : null;
+  const likedRoots = usesLikes() && radio.mode !== "known" ? waveRoots() : null;
   const first =
     seedTrack ||
     (likedRoots?.size ? chooseRoot(likedRoots) : null) ||
@@ -711,7 +718,7 @@ function startWave(byLikes = false, seedTrack = null, moment = null) {
       ? current
       : wavePicker()([], false));
   if (!first) {
-    radio = null;
+    radio = previous;
     if (state.taste.hidden.length || state.blocks.length) {
       notify(
         "Нет доступных треков. Проверь чёрный список и предпочтения волны.",
@@ -720,6 +727,9 @@ function startWave(byLikes = false, seedTrack = null, moment = null) {
     }
     return notify("Добавьте музыку или подключите профиль с лайками");
   }
+  cancelDiscovery(previous);
+  upNext = null;
+  resetShelf();
   playingSet = null;
   playingLikes = inLikes = inSets = favorites = false;
   $("filterBar").hidden = true;

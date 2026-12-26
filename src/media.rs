@@ -41,20 +41,6 @@ pub fn inspect(path: &Path) -> (String, Value) {
     (id, entry)
 }
 
-pub fn lyrics(path: &Path) -> Option<Reply> {
-    let sidecar=path.with_extension("lrc");
-    let meta=sidecar.symlink_metadata().ok()?;
-    if !meta.is_file() || meta.len()>150000 {return None}
-    let mut raw=String::new();
-    File::open(sidecar).ok()?.take(150001).read_to_string(&mut raw).ok()?;
-    if raw.len()>150000 || !raw.contains('[') {return None}
-    Response::builder()
-        .header("Content-Type","text/plain; charset=utf-8")
-        .header("Cache-Control","no-store")
-        .header("X-Content-Type-Options","nosniff")
-        .body(Cow::Owned(raw.into_bytes())).ok()
-}
-
 pub fn cover(path: &Path) -> Option<Reply> {
     let audio = Probe::open(path).ok()?.read().ok()?;
     let tag = audio.primary_tag().or_else(|| audio.first_tag())?;
