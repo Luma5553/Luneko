@@ -1,0 +1,63 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}iframe{display:block;width:100%;height:166px;border:none}</style>
+<iframe id="sc" allow="autoplay" title="SoundCloud"></iframe>
+<script>
+let port, widget, ready=false, wanted=true, volume=75, speed=100, last=0, url, bands, serial=0,activated
+function equalize(){
+ if(bands)document.getElementById('sc').contentWindow.postMessage({kind:'eq',bands},'https://w.soundcloud.com')
+}
+function emit(type,n=0){port.postMessage(JSON.stringify(serial?[type,Math.round(n)||0,serial]:[type,Math.round(n)||0]))}
+function init(){
+ const frame=document.getElementById('sc')
+ const w=widget=SC.Widget(frame),E=SC.Widget.Events
+ function tempo(){frame.contentWindow.postMessage({kind:'tempo',speed:speed/100},'https://w.soundcloud.com')}
+ window.addEventListener('message',e=>{
+   if(e.origin==='https://w.soundcloud.com'&&e.source===frame.contentWindow&&e.data&&e.data.kind==='eq')emit('eq',e.data.ok?1:0)
+   if(e.origin==='https://w.soundcloud.com'&&e.source===frame.contentWindow&&e.data&&e.data.kind==='applied'&&Number.isFinite(e.data.speed))emit('applied',e.data.speed*100)
+ })
+ function artwork(){
+   const id=serial
+   if(w.getCurrentSound)w.getCurrentSound(s=>{
+      if(id!==serial)return
+      const art=s&&(s.artwork_url||(s.user&&s.user.avatar_url))
+      if(art)port.postMessage(JSON.stringify(['art',art,id]))
+   })
+ }
+ function duration(){const id=serial;w.getDuration(d=>{if(id===serial)emit('duration',d)})}
+ activated=()=>{if(ready)return;ready=true;tempo();equalize();w.setVolume(volume);duration();if(wanted)w.play()}
+ w.bind(E.READY,()=>activated())
+ w.bind(E.PLAY,()=>{if(!ready||!wanted){w.pause();return}tempo();artwork();duration();emit('play')})
+ w.bind(E.PAUSE,()=>{if(ready)emit('pause')})
+ w.bind(E.ERROR,()=>emit('error'))
+ w.bind(E.PLAY_PROGRESS,e=>{if(ready&&Date.now()-last>500){last=Date.now();emit('position',e.currentPosition)}})
+ w.bind(E.FINISH,()=>{if(!ready)return
+   if(!url.includes('/sets/'))emit('end')
+   else w.getCurrentSoundIndex(i=>w.getSounds(a=>{if(i===a.length-1)emit('end')}))
+ })
+}
+window.addEventListener('message',e=>{
+ if(port||!e.ports.length||e.source&&e.source!==window)return
+ port=e.ports[0]
+ ;[url,volume,speed=100,bands,wanted=true]=JSON.parse(e.data)
+ port.onmessage=event=>{
+   const [op,n]=JSON.parse(event.data)
+   if(op==='load'){
+     ready=false;wanted=true;last=0;serial=n.id;url=n.url;volume=n.volume
+     widget.pause()
+     widget.load(url,{auto_play:false,single_active:false,sharing:false,show_comments:false,visual:false,callback:()=>{if(serial===n.id)activated()}})
+     return
+   }
+   if(op==='eq'){bands=n;if(ready)equalize()}
+   if(op==='tempo'){speed=n;if(ready)document.getElementById('sc').contentWindow.postMessage({kind:'tempo',speed:speed/100},'https://w.soundcloud.com')}
+   if(op==='volume'){volume=n;if(ready)widget.setVolume(n)}
+   if(op==='play'||op==='pause'){wanted=op==='play';if(ready)widget[op]()}
+   if(ready&&op==='seek')widget.seekTo(n)
+ }
+ const script=document.createElement('script')
+ // Start resolving the first track in parallel with the controller.
+ document.getElementById('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(url)+'&auto_play=false&single_active=false&sharing=false&show_comments=false&visual=false'
+ script.src='https://w.soundcloud.com/player/api.js'
+ script.onload=init;script.onerror=()=>emit('error')
+ document.head.append(script)
+})
+</script>

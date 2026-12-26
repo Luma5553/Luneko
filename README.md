@@ -4,15 +4,37 @@
 
 ### Бесплатный плеер для SoundCloud и локальной музыки
 
-Windows 10 и 11 · x64 · Русский интерфейс
+Windows 10 и 11 · Android 8 и новее · Русский интерфейс
 
-[**Скачать установщик Luneko для Windows x64**](https://github.com/Luma5553/Luneko/releases/download/v2.1.3/1-Luneko-Setup-x64.exe)　 · 　[Офлайн-установщик](https://github.com/Luma5553/Luneko/releases/download/v2.1.3/Luneko-Setup-Offline-x64.exe)　 · 　[Все версии](https://github.com/Luma5553/Luneko/releases)
+[**Скачать для Windows · EXE**](https://github.com/Luma5553/Luneko/releases/download/v2.1.3/1-Luneko-Setup-x64.exe)　 · 　[**Скачать для Android · APK**](https://github.com/Luma5553/Luneko/releases/download/android-v0.2.1-alpha/Luneko-Android-0.2.1-alpha.apk)
+
+Windows x64 · 2.1.3　 /　 Android · 0.2.1 Alpha
+
+[Офлайн-установщик Windows](https://github.com/Luma5553/Luneko/releases/download/v2.1.3/Luneko-Setup-Offline-x64.exe) · [Мобильный релиз](https://github.com/Luma5553/Luneko/releases/tag/android-v0.2.1-alpha) · [Все версии](https://github.com/Luma5553/Luneko/releases)
 
 <img src="./Player.png" width="900" alt="Главное окно Luneko с обложкой, очередью и управлением воспроизведением">
 
 </div>
 
-## Открытый код · Luneko 2.1.3
+## Luneko для Android
+
+<img src="./android/Player.png" width="218" align="right" alt="Luneko на Android с маленьким Луми на обложке">
+
+Ищи треки в SoundCloud, переноси публичные лайки по ссылке на профиль или добавляй музыку с телефона. Собирай плейлисты и управляй музыкой из шторки или с рабочего стола.
+
+**Звук** · Daycore, Nightcore, пятиполосный эквалайзер и кроссфейд до 7 секунд.
+
+**Оформление** · Свой фон, цвета по обложке и гардероб Луми. Новые вещи открываются за время прослушивания.
+
+**Установка** · Скачай [APK 0.2.1 Alpha](https://github.com/Luma5553/Luneko/releases/download/android-v0.2.1-alpha/Luneko-Android-0.2.1-alpha.apk) и открой файл на телефоне. Это тестовая версия, возможны ошибки.
+
+**Обновления** · На телефоне открой **Настройки → Обновить Luneko**. У Android собственный канал обновлений. Версия Windows обновляется отдельно.
+
+[Инструкция и исходники Android](android/) · [Сообщить об ошибке](https://github.com/Luma5553/Luneko/issues/new)
+
+<br clear="right">
+
+## Открытый код · Luneko для Windows 2.1.3
 
 Код плеера доступен по [лицензии MIT](LICENSE). Можно [собрать Luneko самостоятельно](BUILD.md), изучить [интерфейс](ui/), [код для Windows](src/) и [установщик](installer/Luma.nsi). Контрольные суммы файлов опубликованы в [SHA256SUMS](SHA256SUMS).
 
@@ -53,4 +75,4 @@ Windows 10 и 11 · x64 · Русский интерфейс
 - Discord Rich Presence включён по умолчанию. Отключить его можно в **Меню → Профиль гостя → Discord**.
 - Доступность треков и превью определяет SoundCloud. Для воспроизведения онлайн нужен доступ к сервису.
 
-[Сообщить об ошибке или предложить идею](https://github.com/Luma5553/Luneko/issues/new) · Укажи версию Windows и плеера. Не прикладывай личную резервную копию.
+[Сообщить об ошибке или предложить идею](https://github.com/Luma5553/Luneko/issues/new) · Укажи версию системы и плеера. Не прикладывай личную резервную копию.

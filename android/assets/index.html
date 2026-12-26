@@ -1,0 +1,395 @@
+<!doctype html><html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{min-height:100vh;margin:0;color:#faf7ff;background:radial-gradient(ellipse at 18% 0%,#362950,transparent 58%) fixed,#100f19;font:15px Arial,sans-serif;user-select:none;--l:#d5baff;--m:#bbb4ce}button,input{font:inherit;color:inherit;border:0;border-radius:20px;background:none;padding:0;min-width:0}button{min-height:44px;cursor:pointer;font-weight:600;transition:transform .14s}button:active{transform:scale(.94)}button:disabled,input:disabled{opacity:.42}svg{vertical-align:middle;width:24px;height:24px;fill:currentColor}header,.line,.row,.keys{display:flex;align-items:center;justify-content:space-between}header,main{max-width:1080px;margin:auto;padding:0 18px}header{height:78px;font-size:24px;letter-spacing:-1px}header img{width:37px;border-radius:13px;margin-right:10px;vertical-align:middle}header button,.soft{background:#ffffff10;padding:0 16px;font-size:14px}main{display:grid;grid-template-columns:100%;gap:23px;padding-bottom:32px}section{min-width:0}article,#sheet{padding:16px 19px 18px;border-radius:30px;background:linear-gradient(145deg,#ffffff13,#ffffff05),#191726c9;border:1px solid #ffffff16;box-shadow:0 16px 38px #0002}
+#art{position:relative;overflow:hidden;border-radius:20px;height:clamp(150px,27vh,325px);background:radial-gradient(circle at 50% 70%,#8664bd,#49366e 55%,#30284d);display:grid;place-items:center}
+#art:before{content:'';position:absolute;width:60%;aspect-ratio:1;border:1px solid #eadbff33;border-radius:50%;box-shadow:0 0 0 24px #c6a9ff12,0 0 0 50px #c6a9ff09}
+#art img{position:absolute;height:94%;width:100%;object-fit:contain;pointer-events:none}
+#art #wash{height:100%;object-fit:cover;filter:blur(19px) brightness(.53);transform:scale(1.34)}
+#art #cover{height:100%;width:auto;max-width:100%;border-radius:16px;box-shadow:0 6px 24px #0005}
+#art #lumi{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
+#art.selected #lumi{inset:auto 5px 3px auto;width:clamp(46px,16%,72px);aspect-ratio: .79;filter:drop-shadow(0 2px 4px #0007)}
+#art.selected:before,#art.selected #stars{display:none}
+#art #lumi img{height:100%}
+#art #cover.placeholder{height:63%;border-radius:24%}
+#stars{position:absolute;inset:0;color:#ffe4ae;font-size:22px}
+#stars i{position:absolute;font-style:normal}.live #head{animation:bop .65s ease-in-out infinite alternate}@keyframes bop{to{transform:translateY(2%) rotate(-3deg)}}
+.info{margin:15px 0 4px;gap:8px}.info>div,.track{min-width:0;flex:1;text-align:left}strong,small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}strong{font-size:21px;letter-spacing:-.6px}small{color:var(--m);font-weight:400;font-size:14px;margin-top:5px}.heart,.more,.keys button{width:44px}.heart{color:#e5ddec}.yes{color:#ff9bc8}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;display:block;background:linear-gradient(to right,var(--l) var(--p,0%),#ffffff25 0) center / 100% 5px no-repeat}input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;background:var(--l);border-radius:50%}.time{font-size:12px;color:var(--m);font-variant-numeric:tabular-nums}.keys{justify-content:center;gap:28px;margin:2px 0 15px}#play{background:var(--l);color:#241736;border-radius:50%;width:62px;height:62px}#play svg{width:33px;height:33px}
+.speed{display:flex;padding:4px;background:#0c091966;border-radius:24px}.speed button{flex:1;font-size:13px;min-height:38px;color:var(--m)}.speed .on{background:#e2cfff22;color:#e3ceff}
+.tabs{display:flex;gap:22px;margin-bottom:10px}.tabs button{color:var(--m);font-size:18px;position:relative}.tabs .on{color:white}.tabs .on:after{content:'';position:absolute;bottom:0;left:0;width:32px;height:3px;background:var(--l);border-radius:4px}
+.source{display:flex;width:100%;text-align:left;align-items:center;gap:14px;background:#ffffff09;padding:14px;margin-top:9px;border:1px solid #ffffff0e}.source span{flex:1}.source b{display:grid;place-items:center;background:#ccafff24;color:var(--l);width:44px;height:44px;border-radius:14px}.source:last-child b{background:#ff985418;color:#ffa568}.source small{font-size:13px}.source em{font:22px Arial;color:var(--m)}.row{padding:6px 0;border-bottom:1px solid #ffffff0d}.track strong{font-size:16px;letter-spacing:0}.active strong{color:var(--l)}.more{color:var(--m)}
+.field{width:100%;background:#ffffff0b;padding:14px 16px;user-select:text;font-size:16px}#shade{position:fixed;inset:0;background:#050410b8;z-index:5;display:flex;align-items:flex-end;justify-content:center}#sheet{background:#242032;width:min(100%,480px);max-height:100%;overflow:auto;border-radius:28px 28px 0 0;padding:16px 22px 30px}h2{font-size:20px}p{color:var(--m);line-height:1.55}.primary{background:var(--l);color:#1b1129;width:100%;margin-top:12px}#sheet>.line button{width:44px;font-size:24px}[hidden]{display:none!important}
+@media(min-width:730px){main{grid-template-columns:46% 1fr;gap:34px}article{position:sticky;top:15px;align-self:start}#art{height:clamp(160px,40vh,414px)}header{height:90px}#shade{align-items:center}#sheet{border-radius:26px}}
+#settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;border-bottom:1px solid #ffffff12}
+#settings input[type=checkbox]{appearance:none;-webkit-appearance:none;width:46px;height:26px;flex:none;background:#504963;padding:4px}
+#settings input:checked{background:var(--l)}
+#settings input[type=checkbox]:before{content:'';display:block;background:white;width:18px;height:18px;border-radius:50%}
+#settings input[type=checkbox]:checked:before{transform:translateX(20px);background:#241736}
+select{font:inherit;color:white;padding:8px;border:0;border-radius:10px}
+body[data-theme=mint]{--l:#9aefdc;background:linear-gradient(145deg,#193a37,#10131c 60%) fixed}
+body[data-theme=mint] #art{background:radial-gradient(circle,#41776d,#173434)}
+body[data-theme=black]{background:#000;--l:#eee}
+body[data-theme=black] article,body[data-theme=black] #art{background:#101010}
+.still #head{animation:none!important}
+
+
+
+#issue{font-size:14px;color:var(--m);margin-top:10px}
+#gear{width:44px;padding:0;margin-left:6px}
+@media(max-width:350px){header button{padding:0 9px}header{font-size:20px}header img{width:27px;margin-right:5px}}
+.track{padding-left:55px;position:relative}
+.track img{position:absolute;left:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:11px;object-fit:cover;background:#272239}
+.track:before{display:none}.active .track:before{display:grid;place-items:center;background:#100b20a8;border-radius:11px;width:44px;height:44px;z-index:1}
+.track:before{content:'▶';position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:14px;color:var(--l)}
+.playing .active .track:before{content:'Ⅱ'}
+</style><link rel="stylesheet" href="lumi.css">
+<header><b><img src="logo.png">Luneko</b><div><button onclick="sheet('add')">＋ Добавить</button><button id="gear" onclick="sheet('settings')" aria-label="Настройки"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.7"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button></div></header>
+<div id="rewardToast" role="status" hidden></div>
+<main><article>
+<div id="art"><div id="stars"><i style="left:14%;top:26%">✦</i><i style="right:15%;top:62%">✧</i><i style="right:24%;top:15%;font-size:14px">✦</i><i style="left:21%;top:70%;font-size:12px">✧</i></div><img id="wash" alt="" hidden><img id="cover" alt="Обложка" hidden><button id="lumi" aria-label="Гардероб Луми" onclick="sheet('closet')"><span class="cat"><svg class="careBody" aria-hidden="true" viewBox="0 0 170 100">
+ <ellipse cx="88" cy="86" rx="80" ry="11" fill="#141026" opacity=".48"/>
+ <path d="M115 74C151 83 165 49 143 45" stroke="currentColor" stroke-width="16" stroke-linecap="round"/>
+ <path fill="currentColor" d="M43 69C44 34 51 9 80 9S117 33 120 68Q124 89 83 89T43 69"/>
+ <ellipse cx="81" cy="66" rx="23" ry="21" fill="white" opacity=".35"/>
+ <g class="lumiWear" fill="none">
+   <path class="fabric" d="M43 69Q45 27 61 19Q81 28 101 19Q117 25 120 69Q85 79 43 69Z"/>
+   <g class="sweater" stroke="#fff4e3" stroke-width="6"><path d="M48 43Q81 55 115 43M45 59Q81 70 118 59"/></g>
+   <g class="jacket"><path fill="#fff1d2" d="M63 24L81 61L101 24Z"/><path stroke="#413159" stroke-width="2" d="M55 29L62 43L56 47L81 65L106 47L100 43L108 29M81 63V74"/><path fill="#ffaf66" d="M68 35L81 41L94 35V50L81 44L68 50Z"/></g>
+   <g class="overalls"><path stroke="#447ac2" stroke-width="11" d="M58 25L66 59M104 25L96 59"/><path fill="#447ac2" d="M46 57H117L120 70Q81 80 43 70Z"/><g fill="#ffdc88"><circle cx="65" cy="55" r="4"/><circle cx="97" cy="55" r="4"/></g><path stroke="#bee6ff" stroke-width="2" d="M72 61Q81 78 90 61Z"/></g>
+   <g class="pajamas" fill="#ffe89a"><path d="M81 39L85 48L95 49L87 56L90 66L81 60L72 66L75 56L67 49L77 48Z"/><circle cx="57" cy="55" r="3"/><circle cx="106" cy="45" r="3"/></g>
+ </g>
+ <g fill="currentColor" stroke="#382655" stroke-opacity=".25" stroke-width="1.5">
+ <rect x="43" y="70" width="32" height="19" rx="10"/><rect x="86" y="70" width="32" height="19" rx="10"/></g>
+ </svg>
+        <svg class="lookFace" aria-hidden="true" viewBox="0 0 40 40">
+          <path
+            class="face"
+            d="M5 22Q5 18 7 15L7 6Q7 4 9 5L16 10Q20 9 24 10L31 5Q33 4 33 6L33 15Q35 18 35 22C35 30 29 34 20 34S5 30 5 22"
+          />
+          <path fill="#685585" d="M10 10l4 3-4 2zm20 0-4 3 4 2z" />
+          <g class="openEyes" fill="#211935">
+            <ellipse cx="14" cy="21" rx="1.9" ry="3" />
+            <ellipse cx="26" cy="21" rx="1.9" ry="3" />
+          </g>
+          <path
+            class="closedEyes"
+            d="M11 21q3 3 6 0m6 0q3 3 6 0"
+            fill="none"
+            stroke="#211935"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <path
+            d="M17 25q1.5 3 3 0q1.5 3 3 0"
+            stroke="#211935"
+            stroke-width="1.6"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <path
+            class="extra cheeks"
+            stroke="#ff78b7"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            d="M10 25h3m14 0h3"
+          />
+          <g class="extra phones" fill="#fff">
+            <path
+              d="M4 23V19a16 16 0 0 1 32 0v4"
+              stroke="white"
+              stroke-width="2.7"
+              fill="none"
+            />
+            <rect x="1" y="18" width="6" height="10" rx="3" />
+            <rect x="33" y="18" width="6" height="10" rx="3" />
+          </g>
+          <path
+            class="extra spark"
+            fill="#ffe598"
+            d="M36 0l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"
+          />
+          <path
+            class="extra star"
+            fill="#ffe598"
+            d="M20 6l1.5 4 4 .5-3 3 .8 4-3.3-2-3.3 2 .8-4-3-3 4-.5z"
+          />
+          <g class="specs" fill="#36294a" stroke="#fff" stroke-width="1">
+            <circle cx="14" cy="21" r="5" />
+            <circle cx="26" cy="21" r="5" />
+            <path d="M19 21h2" />
+          </g>
+          <path
+            class="beret"
+            fill="#ff91a9"
+            d="M8 13Q7 6 22 5L23 2L26 3L25 5Q32 6 33 10Q25 16 8 13Z"
+          />
+          <path
+            class="crown"
+            fill="#ffdc72"
+            stroke="#fff1ba"
+            d="M12 12L9 3L16 7L20 0L24 7L31 3L28 12Z"
+          />
+        <g class="loudPaws" fill="currentColor" stroke="#635077" stroke-width=".7"><ellipse cx="8" cy="14" rx="4" ry="7" transform="rotate(-16 8 14)"/><ellipse cx="32" cy="14" rx="4" ry="7" transform="rotate(16 32 14)"/><path d="M6 11l1 2m1-3 1 2m22 0 1-2m1 3 1-2"/></g></svg></span></button></div>
+<div id="issue" hidden>Трек не запустился. Проверь доступ к SoundCloud или VPN.<br><button class="soft" onclick="send('toggle')">Повторить</button> <button class="soft" onclick="send('external')">Открыть отдельно</button></div>
+<div class="line info"><div><strong id="title"></strong><small id="artist"></small></div><button class="heart" id="fav" onclick="surprise();send('like',state.i)" aria-label="Лайк"></button></div>
+<input type="range" id="seek" min="0" aria-label="Позиция"><div class="line time"><span id="elapsed"></span><span id="duration"></span></div>
+<div class="keys"><button id="prev" onclick="send('step',-1)" aria-label="Назад"></button><button id="play" aria-label="Играть или приостановить" onclick="togglePlayer()"></button><button id="next" aria-label="Далее" onclick="send('step',1)"></button></div>
+<div class="vol"><button id="mute" aria-label="Выключить или вернуть звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button><input type="range" min="0" max="100" id="volume" aria-label="Громкость"><b id="level"></b></div><div class="speed"><button onclick="send('speed',80)">Daycore</button><button id="rate" onclick="sheet('tune')"></button><button onclick="send('speed',120)">Nightcore</button></div>
+</article><section>
+<button id="find" class="soft" style="width:100%;margin-bottom:10px;text-align:left;color:var(--l)" onclick="sheet('lookup')"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2"><circle cx="10" cy="10" r="6"/><path d="M15 15L21 21"/></svg> Поиск в SoundCloud</button>
+<div class="tabs"><button class="on" onclick="tab(false)">Моя музыка</button><button onclick="tab(true)">Лайки</button><button onclick="collections()">Плейлисты</button></div>
+<div id="playlists" hidden></div>
+<input id="search" class="field" placeholder="Поиск по библиотеке" oninput="render()" hidden>
+<button id="importLink" class="soft" style="width:100%;margin:10px 0;color:var(--l)" hidden onclick="sheet('cloud')">♡ Перенести лайки из SoundCloud</button><div id="list"></div></section></main>
+<div id="shade" hidden onclick="if(event.target===this)backSheet()"><div id="sheet">
+<div class="line"><h2 id="heading"></h2><button onclick="backSheet()" aria-label="Закрыть">×</button></div>
+<div id="lookup" hidden>
+<form class="lookupForm" role="search" onsubmit="event.preventDefault();findCloud()">
+<input type="search" class="field" aria-label="Трек или исполнитель" placeholder="Трек или исполнитель" id="query" maxlength="160" enterkeyhint="search" required>
+<button type="submit" id="submitSearch" aria-label="Найти" class="soft"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.6 15.6 5 5"/></svg></button>
+</form>
+<div id="matches" style="margin-top:16px;color:var(--m)">Нажми на название, чтобы послушать, или на сердце, чтобы сохранить в лайках.</div></div>
+<div id="closet" hidden>
+<button id="preview" aria-label="Погладить Луми" onclick="surprise()"></button>
+<div id="progressLumi"></div>
+<div id="closetTabs"></div><div id="closetItems"></div>
+<button class="soft wide" onclick="showLooks()">Мои образы <span>›</span></button>
+<button class="primary" onclick="backSheet()">Готово</button></div>
+<div id="mix" hidden>
+<div id="presetBar"></div>
+<div id="filters"></div><p id="eqHint"></p>
+<button class="primary" onclick="backSheet()">Готово</button></div>
+<div id="picker" hidden>
+<input id="filterSongs" class="field" placeholder="Поиск по библиотеке" type="search" oninput="pickRows()">
+<div id="pickRows"></div>
+<button id="pickDone" class="primary" onclick="backSheet()">Готово</button>
+</div>
+<div id="manage" hidden>
+<form id="newList"><input class="field" placeholder="Название плейлиста" aria-label="Название плейлиста" id="listName" maxlength="60" required><button class="primary" id="createList">Создать</button></form>
+<div id="choices"></div>
+<button id="removeTrack" class="soft">Убрать из библиотеки</button>
+<button id="deleteList" class="soft">Удалить плейлист</button>
+<button class="primary" onclick="backSheet()">Готово</button></div>
+<div id="looks" hidden>
+<form id="saveLook"><input id="lookName" maxlength="24" class="field" placeholder="Название образа" aria-label="Название образа"><button class="primary">Сохранить текущий образ</button></form>
+<div id="savedLooks"></div>
+<button class="soft wide" onclick="sheet('closet')">‹ В гардероб</button>
+</div>
+<div id="connect" hidden>
+<p>Подключи телефон и ПК к одной сети Wi-Fi. На ПК открой «Данные и обмен» → «Синхронизация с Android».</p>
+<p>Лайки и плейлисты SoundCloud объединятся на обоих устройствах. Луми сохранит большее время прослушивания. Локальные файлы останутся на своём устройстве.</p>
+<label><input id="pcSettings" type="checkbox"> Взять цвет, скорость и эквалайзер с ПК</label>
+<button class="primary" onclick="shareMobile()">Сканировать QR с ПК</button>
+<p>Сканируй код только со своего ПК. Обмен начнётся сразу.</p>
+<button class="soft wide" onclick="sheet('settings')">‹ Настройки</button>
+</div>
+<div id="settings" hidden>
+
+
+<label>Следующий трек автоматически<input type="checkbox" id="advance"></label>
+<div id="blend">
+<label>Готовить следующий трек заранее<input type="checkbox" id="preload" checked></label>
+<label for="fade">Кроссфейд <b id="fadeText">Выкл.</b></label><input id="fade" type="range" min="0" max="7" step="1" value="0">
+</div>
+<label>Пауза при отключении наушников<input type="checkbox" id="unplug"></label>
+<label>Виброотклик кнопок<input type="checkbox" id="haptics"></label>
+<label>Анимации плеера и Луми<input type="checkbox" id="motion"></label>
+<label>Тема<select id="theme"><option value="violet">Сирень</option><option value="mint">Мята</option><option value="black">AMOLED</option><option value="custom">Свой цвет</option><option value="cover">По обложке</option></select></label>
+<div id="custom" hidden><div class="line"><b><span id="sample"></span>Акцент</b><input id="hex" class="field" aria-label="Цвет HEX" maxlength="7" spellcheck="false"></div>
+<label>Красный<input id="red" type="range" min="0" max="255"></label>
+<label>Зелёный<input id="green" type="range" min="0" max="255"></label>
+<label>Синий<input id="blue" type="range" min="0" max="255"></label></div>
+<button class="soft" id="wardrobe" onclick="sheet('closet')">Гардероб Луми <span>›</span></button>
+<button class="soft settingLink" onclick="sheet('mix')">Эквалайзер <span>›</span></button>
+<div class="wallLine"><button class="soft settingLink" onclick="send('gallery')">Фон из галереи <span>＋</span></button><button class="soft" id="clearBg" hidden onclick="send('clearBg')">Убрать</button></div>
+<button class="soft settingLink" onclick="sheet('connect')">Синхронизация с ПК <span>QR ›</span></button>
+<button class="soft settingLink" onclick="send('updates')">Обновить Luneko <span>Android · 0.2.1</span></button>
+<button id="contact" class="soft settingLink" onclick="send('developer')">Написать разработчику <span>Telegram ↗</span></button>
+<button class="primary" onclick="backSheet()">Готово</button></div>
+<div id="add"></div>
+<form id="cloud" hidden onsubmit="event.preventDefault();submitCloud()"><p>Вставь ссылку на профиль, чтобы перенести публичные лайки. Треки, которые уже есть в библиотеке, не продублируются.</p><input class="field" id="url" required inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://soundcloud.com/имя" oninput="cloudMode()"><button id="cloudGo" class="primary">Перенести лайки</button><p id="progress" role="status">Сюда же можно вставить ссылку на трек или плейлист.</p><button id="saveLikes" type="button" class="soft" hidden onclick="send('saveLikes')">Сохранить найденное</button></form>
+<div id="tune" hidden><div class="line"><span>Daycore</span><b id="value"></b><span>Nightcore</span></div><input id="slider" type="range" aria-label="Скорость" min="50" max="150" step="1"><button class="primary" onclick="send('speed',100);backSheet()">Обычная скорость · 1×</button></div>
+</div></div>
+<script>
+let nativePort
+window.addEventListener('message',e=>{if(e.data==='connect'&&e.ports.length&&(!e.source||e.source===window))nativePort=e.ports[0]})
+const $=id=>document.getElementById(id),send=(op,arg='')=>{
+ if(nativePort)nativePort.postMessage(JSON.stringify([op,String(arg)]))
+ else if(window.Native)Native.send(op,String(arg))
+}
+const paths={play:'M6 3L21 12L6 21Z',pause:'M5 3H10V21H5ZM14 3H19V21H14Z',next:'M4 4L16 12L4 20ZM17 4H20V20H17Z',prev:'M20 4L8 12L20 20ZM4 4H7V20H4Z',heart:'M12 21C9 18 2 14 2 8A5.5 5.5 0 0 1 12 5A5.5 5.5 0 0 1 22 8C22 14 15 18 12 21Z',music:'M9 4L21 2V16A4 3.5 0 1 1 19 13V7L11 9V18A4 3.5 0 1 1 9 15Z',cloud:'M3 11H5V18H3ZM7 8H9V18H7ZM11 6C15 4 19 7 19 11A3.5 3.5 0 1 1 19 18H11Z'}
+function icon(k,outline=false){return '<svg viewBox="0 0 24 24"><path '+(outline?'fill="none" stroke="currentColor" stroke-width="1.8" ':'')+'d="'+paths[k]+'"/></svg>'}
+$('prev').innerHTML=icon('prev');$('next').innerHTML=icon('next')
+let state={i:-1,songs:[],pos:0,dur:0,speed:1},likes=false,drag=false
+const time=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0'), multiplier=n=>(n/100).toFixed(2).replace('.',',')+'×'
+function tab(v){browsing=false;opened=null;$('playlists').hidden=true;appear($('list'));likes=v;$('search').value='';document.querySelectorAll('.tabs button').forEach((b,i)=>b.classList.toggle('on',i===+v));render()}
+function sheet(id){
+ const previous=$('shade').hidden||closing?0:$('sheet').offsetHeight
+ document.body.style.overflow='hidden';$('shade').hidden=false
+ $('sheet').scrollTop=0
+ let titles={mix:'Эквалайзер',manage:'Плейлисты',closet:'Гардероб Луми',lookup:'Поиск в SoundCloud',settings:'Настройки',add:'Добавить музыку',cloud:'SoundCloud',tune:'Скорость и тон'}
+ titles.picker='Добавить треки'
+ titles.connect='Синхронизация с ПК';titles.looks='Мои образы'
+ for(let k in titles)$(k).hidden=k!==id
+ $('heading').textContent=titles[id]
+ if(id==='tune'){$('slider').value=Math.round(state.speed*100);$('slider').oninput()}
+ if(id==='cloud'){$('url').value=(state.profile||'').replace(/\/likes$/,'');importStatus('Сюда же можно вставить ссылку на трек или плейлист.',false,false)}
+ slide(true,previous,id)
+ if(id==='lookup'||id==='cloud')$(id==='lookup'?'query':'url').focus({preventScroll:true})
+}
+let importing=false
+function cloudMode(){
+ const track=/^(?:https?:\/\/)?(?:(?:m|www)\.)?soundcloud\.com\/[\w-]+\/(?!likes(?:[/?#]|$))(?:sets\/)?[\w-]+\/?(?:[?#].*)?$/i.test($('url').value.trim())
+ $('cloudGo').textContent=track?'Открыть и сохранить':'Перенести лайки'
+ return track
+}
+function importStatus(msg,busy,save){
+ importing=busy;$('progress').textContent=msg;$('saveLikes').hidden=!save;$('url').disabled=busy;$('cloudGo').hidden=busy;cloudMode()
+}
+function submitCloud(){
+ if(importing)return
+ let raw=$('url').value.trim()
+ if(cloudMode()){activeList=null;send('link','https://'+raw.replace(/^https?:\/\//i,''));return}
+ $('url').blur();importStatus('Подключаюсь…',true,false);send('profile',raw)
+}
+function importDone(){importing=false;backSheet();tab(true)}
+function backSheet(){
+ if($('shade').hidden)return false
+ if(closing)return true
+ if(importing||searching){send('cancel');importing=searching=false;$('matches').textContent='';results=[]}
+ if($('sheet').contains(document.activeElement))document.activeElement.blur()
+ slide(false);return true
+}
+$('slider').oninput=function(){$('value').textContent=multiplier(this.value);this.style.setProperty('--p',this.value-50+'%')}
+$('slider').onchange=function(){send('speed',this.value)}
+function sources(el){
+ for(let [k,label,sub] of [['music','С устройства','Выбери один или несколько файлов'],['cloud','SoundCloud','Перенеси лайки или добавь трек']]){
+ let b=document.createElement('button');b.className='source';b.innerHTML='<b>'+icon(k)+'</b><span>'+label+'<small>'+sub+'</small></span><em>›</em>'
+ b.onclick=()=>{if(k==='music'){tab(false);backSheet();send('pick')}else sheet('cloud')};el.append(b)
+ }}
+sources($('add'))
+function heart(b,s){b.classList.toggle('yes',!!s.liked);b.innerHTML=icon('heart',!s.liked);b.setAttribute('aria-label',s.liked?'Убрать лайк':'Поставить лайк')}
+let listEnd
+function updateRow(i,s){
+ const old=state.songs[i]
+ if(!old||old.uri!==s.uri)return
+ state.songs[i]=s
+ if(i===state.i)heart($('fav'),s)
+ if(old.liked!==s.liked){refreshMatches();achievements();if(s.liked&&state.i===i)surprise()}
+ const row=$('row-'+i)
+ if(likes&&old.liked!==s.liked){
+   if(row&&!s.liked&&row!==$('list').lastElementChild){
+     observer.unobserve(row.querySelector('img'))
+     row.remove()
+   }else render(true)
+   return
+ }
+ if(!row)return
+ if(old.liked!==s.liked)heart(row.children[1],s)
+ if(old.art!==s.art){
+   const img=row.querySelector('img')
+   observer.unobserve(img);img.remove();addThumb(row,s)
+ }
+}
+function render(keepDepth=false){
+ const depth=keepDepth?Math.max(48,$('list').childElementCount):48
+ if(listEnd){listEnd.disconnect();listEnd=null}
+ $('list').querySelectorAll('.track img').forEach(img=>observer.unobserve(img))
+ let el=$('list'),q=$('search').value.toLowerCase().trim();el.innerHTML=''
+ if(browsing){renderLists();return}
+ $('importLink').hidden=!likes;$('importLink').textContent=state.profile?'↻ Обновить лайки SoundCloud':'♡ Перенести лайки из SoundCloud'
+ $('search').hidden=state.songs.length<2&&!q
+ let cursor=0
+ function appendRows(){
+ const fragment=document.createDocumentFragment()
+ const limit=cursor===0?depth:48
+ while(cursor<state.songs.length&&fragment.childElementCount<limit){
+ const i=cursor++,s=state.songs[i]
+ if((likes&&!s.liked)||!(s.title+' '+s.artist).toLowerCase().includes(q))continue
+ let r=document.createElement('div');r.id='row-'+i;r.className='row'+(i===state.i?' active':'')
+ r.innerHTML='<button class="track"><strong></strong><small></small></button><button class="heart"></button><button class="more" aria-label="Добавить в плейлист или убрать">•••</button>'
+ addThumb(r,s)
+ r.querySelector('strong').textContent=s.title;r.querySelector('small').textContent=s.artist
+ r.children[0].onclick=()=>{if(i===state.i&&(state.playing||state.loading))return togglePlayer();activeList=null;send(likes?'liked':'select',i)}
+ heart(r.children[1],s);r.children[1].onclick=()=>send('like',i);r.children[2].onclick=()=>manage(i)
+ fragment.append(r)
+ }
+ el.append(fragment)
+ if(cursor<state.songs.length){
+   listEnd=new IntersectionObserver(([entry],watcher)=>{
+     if(entry.isIntersecting&&watcher===listEnd){watcher.disconnect();appendRows()}
+   },{rootMargin:'500px'})
+   listEnd.observe(el.lastElementChild)
+ }
+ }
+ appendRows()
+ if(!el.children.length){if(q||likes)el.innerHTML=q?'<p>Ничего не нашлось</p>':'<p>Нажми на сердечко рядом с треком, чтобы добавить его сюда.</p>';else sources(el)}
+}
+const seek=$('seek')
+function position(n){
+ const t=time(n)
+ if($('elapsed').textContent!==t)$('elapsed').textContent=t
+ seek.style.setProperty('--p',Math.min(100,100*n/(state.dur||1))+'%')
+}
+function playbackTick(i,n){
+ if(i!==state.i)return
+ state.pos=n
+ if(!drag){seek.value=n;position(n)}
+}
+seek.oninput=()=>{drag=true;position(+seek.value)}
+seek.onchange=()=>{drag=false;send('seek',seek.value)}
+seek.onpointercancel=()=>drag=false
+function sync(o){
+ const changed=o.songs||state.i!==o.i
+ const switched=state.i!==o.i||!!o.songs&&state.songs[state.i]?.uri!==o.songs[o.i]?.uri
+ if(o.songs&&!likes&&o.songs.length===state.songs.length&&o.songs.length&&o.songs.every((s,i)=>{
+   const prev=state.songs[i]
+   return s.uri===prev.uri&&s.title===prev.title&&s.artist===prev.artist&&s.art===prev.art
+ })){
+   o.songs.forEach((s,i)=>{
+     if(s.liked!==state.songs[i].liked){
+       state.songs[i].liked=s.liked
+       const row=$('row-'+i)
+       if(row)heart(row.children[1],s)
+     }
+   })
+   delete o.songs;refreshMatches()
+ }
+ if(!changed&&!('cover' in o)&&Object.keys(o).every(k=>k==='pos'||state[k]===o[k])){
+   if(o.pos!=null){state.pos=o.pos;if(!drag){seek.value=o.pos;position(o.pos)}}return
+ }
+ if(o.speed!=null&&volumeDrag)delete o.volume
+ 
+ options(o)
+ if(o.minutes!=null)rewards(o.minutes)
+ if(o.eq!=null&&o.eq!==state.eq)showEq(JSON.parse(o.eq))
+ if(o.eqStatus!==undefined)$('eqHint').textContent=o.eqStatus||'Настройки применяются ко всем трекам. Доступность зависит от источника и устройства.'
+ Object.assign(state,o)
+ extensions(o)
+ if(changed)achievements()
+ $('issue').hidden=!state.cloudError||!state.songs[state.i]||!state.songs[state.i].uri.startsWith('https:')
+ if(o.songs)refreshMatches()
+ document.body.classList.toggle('playing',!!state.playing)
+ if(o.songs){if(o.minutes!=null)cleanLists();render()}
+ else if(changed){
+   const old=$('list').querySelector('.active');if(old)old.classList.remove('active')
+   const current=$('row-'+state.i);if(current)current.classList.add('active')
+ }
+ if(switched){drag=false;appear(document.querySelector('.info'));if(!o.songs)surprise()}
+ const s=state.songs[state.i],remote=s&&s.uri.startsWith('https:')
+ $('title').textContent=s?s.title:'Что послушаем?'
+ $('artist').textContent=state.loading?'Загрузка…':s?s.artist:'Добавь первый трек для Луми'
+ $('fav').hidden=!s;if(s&&changed)heart($('fav'),s)
+ if(changed||'cover' in o)showArtwork(s)
+ $('art').classList.toggle('live',!!state.playing)
+ const glyph=state.playing||state.loading?'pause':'play'
+ if($('play').dataset.glyph!==glyph){$('play').dataset.glyph=glyph;$('play').innerHTML=icon(glyph)}
+ $('next').disabled=$('prev').disabled=!s
+ seek.disabled=!state.dur
+ if(!drag){seek.max=state.dur||1;seek.value=state.pos;position(state.pos)}
+ $('duration').textContent=time(state.dur)
+ $('rate').textContent=multiplier(Math.round(state.speed*100))+' ⌄'
+ document.querySelectorAll('.speed button').forEach((b,i)=>{b.disabled=!!remote&&state.tempoAvailable===false;b.classList.toggle('on',i===(state.speed<1?0:state.speed>1?2:1))})
+}
+</script><script src="player.js"></script><script src="lumi.js"></script><script src="extras.js"></script><script>sync({...state,volume:75,motion:true,advance:true,theme:'violet'})
+</script></html>
