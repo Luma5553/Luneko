@@ -6,11 +6,11 @@
 
 Windows 10 и 11 · Android 8 и новее · Русский интерфейс
 
-[**Скачать для Windows · EXE**](https://github.com/Luma5553/Luneko/releases/download/v2.1.3/1-Luneko-Setup-x64.exe)　 · 　[**Скачать для Android · APK**](https://github.com/Luma5553/Luneko/releases/download/android-v0.2.1-alpha/Luneko-Android-0.2.1-alpha.apk)
+[**Скачать для Windows · EXE**](https://github.com/Luma5553/Luneko/releases/download/v2.1.4/1-Luneko-Setup-x64.exe)　 · 　[**Скачать для Android · APK**](https://github.com/Luma5553/Luneko/releases/download/android-v0.2.1-alpha/Luneko-Android-0.2.1-alpha.apk)
 
-Windows x64 · 2.1.3　 /　 Android · 0.2.1 Alpha
+Windows x64 · 2.1.4　 /　 Android · 0.2.1 Alpha
 
-[Офлайн-установщик Windows](https://github.com/Luma5553/Luneko/releases/download/v2.1.3/Luneko-Setup-Offline-x64.exe) · [Мобильный релиз](https://github.com/Luma5553/Luneko/releases/tag/android-v0.2.1-alpha) · [Все версии](https://github.com/Luma5553/Luneko/releases)
+[Офлайн-установщик Windows](https://github.com/Luma5553/Luneko/releases/download/v2.1.4/Luneko-Setup-Offline-x64.exe) · [Мобильный релиз](https://github.com/Luma5553/Luneko/releases/tag/android-v0.2.1-alpha) · [Все версии](https://github.com/Luma5553/Luneko/releases)
 
 <img src="./Player.png" width="900" alt="Главное окно Luneko с обложкой, очередью и управлением воспроизведением">
 
@@ -34,11 +34,18 @@ Windows x64 · 2.1.3　 /　 Android · 0.2.1 Alpha
 
 <br clear="right">
 
-## Открытый код · Luneko для Windows 2.1.3
+## Открытый код · Luneko для Windows 2.1.4
 
 Код плеера доступен по [лицензии MIT](LICENSE). Можно [собрать Luneko самостоятельно](BUILD.md), изучить [интерфейс](ui/), [код для Windows](src/) и [установщик](installer/Luma.nsi). Контрольные суммы файлов опубликованы в [SHA256SUMS](SHA256SUMS).
 
-### Новый гардероб Луми
+### Что нового в 2.1.4
+
+- **Мои лайки.** Загрузка обложек больше не сбивает выбор трека. Список сохраняет позицию при переходе из «Моей волны».
+- **Виджет OBS.** В настройках открой «Режим стримера» и скопируй ссылку для источника «Браузер». Выбери один из пяти стилей, настрой размер, прозрачность, анимацию, цвет по обложке и автоскрытие.
+- **Чат Twitch.** Команда `!song` показывает трек, `!pet` гладит Луми, а `!feed` угощает его рыбкой. Для подключения нужен Client ID публичного приложения Twitch. Есть пробный режим без отправки сообщений.
+- **Плеер.** Повтор фрагмента A/B, редактор темы, управление из панели задач, диагностика SoundCloud и очистка кэша обложек.
+
+### Гардероб Луми
 
 Открывай одежду за прослушивания. Бант появится через 5 минут, свитер через 10 минут, а пижама через 4 часа. Уже накопленное время учитывается.
 

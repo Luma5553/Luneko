@@ -11,6 +11,7 @@ use windows_sys::{
 const CALLBACK: u32 = WM_APP + 174;
 thread_local! {
     static EVENTS:OnceCell<EventLoopProxy<String>>=const{OnceCell::new()};
+    static TASKBAR:Cell<u32>=const{Cell::new(0)};
     static RESTART:Cell<u32>=const{Cell::new(0)};
     static ACTIVE:Cell<bool>=const{Cell::new(false)};
 }
@@ -48,6 +49,7 @@ pub fn install(window: &Window, events: EventLoopProxy<String>) -> bool {
         let _ = s.set(events);
     });
     unsafe {
+        TASKBAR.set(RegisterWindowMessageW(w!("TaskbarButtonCreated")));
         RESTART.set(RegisterWindowMessageW(w!("TaskbarCreated")));
         SetWindowSubclass(window.hwnd() as _, Some(callback), CALLBACK as usize, 0) != 0
     }
@@ -70,6 +72,11 @@ unsafe extern "system" fn callback(
     _id: usize,
     _data: usize,
 ) -> isize {
+    if msg!=0 && msg==TASKBAR.get(){crate::thumbnail::attach(hwnd);}
+    if msg==WM_COMMAND && (wp>>16)==6144 && (810..813).contains(&(wp&65535)) {
+        send(["step(-1)","toggle()","step(1)"][(wp&65535)-810]);
+        return 0;
+    }
     if msg == WM_HOTKEY && (710..715).contains(&wp) {
         send(ACTIONS[wp - 710]);
         return 0;
@@ -83,6 +90,7 @@ unsafe extern "system" fn callback(
                     return 0;
                 }
                 AppendMenuW(menu, MF_STRING, 1, w!("Открыть Luneko"));
+                AppendMenuW(menu, MF_STRING, 5, w!("Предыдущий трек"));
                 AppendMenuW(menu, MF_STRING, 2, w!("Играть / пауза"));
                 AppendMenuW(menu, MF_STRING, 3, w!("Следующий трек"));
                 AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
@@ -103,6 +111,7 @@ unsafe extern "system" fn callback(
                 PostMessageW(hwnd, WM_NULL, 0, 0);
                 match pick {
                     1 => send("window:restore"),
+                    5 => send("step(-1)"),
                     2 => send("toggle()"),
                     3 => send("step(1)"),
                     4 => send("window:close"),

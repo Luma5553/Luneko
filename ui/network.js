@@ -44,7 +44,7 @@ function updateRoute() {
   $("netAction").textContent = changed
     ? "Сохранить и перезапустить"
     : "Проверить подключение";
-  for (const el of [$("metaCheck"), $("widgetCheck")]) {
+  for (const el of [$("metaCheck"), $("widgetCheck"), $("artCheck")]) {
     el.textContent = "—";
     delete el.dataset.ok;
   }
@@ -149,29 +149,39 @@ async function checkNetwork() {
     const el = $(id);
     delete el.dataset.ok;
     el.textContent = "Проверяем…";
+    const start=performance.now();
     const ok = await promise.catch(() => false);
     if (token === checkSerial) {
       el.textContent = ok ? "Доступен" : "Нет ответа";
       el.dataset.ok = ok;
-      if (id === "metaCheck" && ok) el.textContent = "Доступны";
+      if(ok)el.textContent="✓ "+Math.round(performance.now()-start)+" мс";
     }
     return ok;
   };
-  const [meta, widgetOk] = await Promise.all([
+  const data=oembed("https://soundcloud.com/odesza/a-moment-apart",true);
+  const [meta, widgetOk,artOk] = await Promise.all([
     run(
       "metaCheck",
-      oembed("https://soundcloud.com/odesza/a-moment-apart", true).then(
+      data.then(
         (m) => !!m?.html,
       ),
     ),
     run("widgetCheck", testWidget()),
+    run("artCheck",data.then(m=>new Promise(resolve=>{
+      if(!/^https:\/\/[\w.-]+\.sndcdn\.com\//i.test(m?.thumbnail_url||""))return resolve(null)
+      const image=new Image(),timer=setTimeout(()=>resolve(false),6500)
+      image.onload=()=>{clearTimeout(timer);resolve(true)}
+      image.onerror=()=>{clearTimeout(timer);resolve(false)}
+      image.src=m.thumbnail_url
+    }))),
   ]);
   if (token !== checkSerial) return;
   $("netAction").disabled = false;
+  if(artOk===null)$("artCheck").textContent="Нет данных"
   netIssue(!meta || !widgetOk || failedStream);
   $("netMessage").textContent =
     meta && widgetOk
-      ? "Данные и виджет загружаются. Для проверки аудио запусти трек. Доступность отдельных записей может отличаться."
+      ? (artOk===false?"Обложка не загрузилась. Проверь доступ к sndcdn.com.":failedStream?"Подключение работает, но последний трек не загрузился. Попробуй другую запись.":"Виджет и данные доступны. Для проверки звука запусти трек.")
       : widgetOk
         ? "Виджет доступен, но поиск по ссылке и обновление профиля могут не работать."
         : meta

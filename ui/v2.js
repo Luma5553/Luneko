@@ -208,7 +208,7 @@ function closet() {
   updateClothing(Math.floor(stats.total/60000));
 }
 function syncStudio() {
-  const visual = !state.gaming &&
+  const visual = !traySleeping && !state.gaming &&
     document.body.classList.contains("cinema") &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fx={...state.fx,normalize:!!state.levelAuto};
@@ -430,14 +430,13 @@ function systemResult(type, on, ok, failed = 0) {
   el.disabled = false;
 }
 function whatsNew() {
-  const b = dlg("Что нового · Luneko 2.1.3");
+  const b = dlg("Что нового · Luneko 2.1.4");
   for (const [name, desc] of [
-    ["Мои образы", "Открой «Луми → Гардероб → Мои образы». Сохрани до десяти комплектов и переключай их одним нажатием."],
-    ["День и ночь", "Сохрани два образа и включи «Менять по времени». Луми переоденется в 08:00 и 22:00 по времени компьютера."],
-    ["Новая одежда", "Слушай музыку, чтобы открыть 11 вещей. Бант появится через 5 минут, пижама через 4 часа. Уже накопленное время учитывается."],
-    ["Моя волна", "Исправили подбор после пропуска и переход из волны в лайки. При неудачном запуске новой волны очередь сохраняется."],
-    ["Островок", "Попробуй «Сияние» или настрой прозрачность темы «Стекло»."],
-    ["Лайки SoundCloud", "Исправили загрузку больших коллекций и перенос при обрыве связи."],
+    ["Мои лайки", "При загрузке обложек список сохраняет место. Из волны можно сразу перейти к выбранному треку в лайках."],
+    ["Виджет OBS", "Открой «Режим стримера». Выбери стиль, размер, прозрачность и анимацию. Цвет можно подобрать по обложке, а виджет скрывать автоматически."],
+    ["Чат Twitch", "Команда !song показывает трек, !pet гладит Луми, !feed угощает его рыбкой. Для подключения нужен Client ID публичного приложения Twitch."],
+    ["Повтор фрагмента", "Отметь начало и конец отрывка, чтобы слушать его по кругу."],
+    ["Оформление", "Настрой свою тему и кнопки главного экрана. Свёрнутый в трей интерфейс теперь засыпает."],
   ]) {
     elem(b, "h3", name);
     elem(b, "p", desc);
@@ -450,7 +449,7 @@ function setPrivate(on) {
     clearMomentSeek();
   }
   if(on){cancelStart();endRoom()}
-  state.privateMode = on;
+  state.privateMode = on;sendObs();
   if (listen) {
     listen.logged = on;
     listen.recorded = on;
@@ -586,8 +585,8 @@ function initTwo() {
     });
   });
   cinemaInit();
-  if (!window.islandLaunch && localStorage.getItem("luma_seen") !== "2.1.3") {
-    localStorage.setItem("luma_seen", "2.1.3");
+  if (!window.islandLaunch && localStorage.getItem("luma_seen") !== "2.1.4") {
+    localStorage.setItem("luma_seen", "2.1.4");
     if (
       state.lastTab && (stats.plays || state.mixes.length || hearts().length)
     )

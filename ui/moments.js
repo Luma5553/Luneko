@@ -105,6 +105,7 @@ function clearMomentSeek() {
 }
 // Collapse all input events of a slider drag into one deliberate seek.
 function userSeek(ms) {
+  if(segment&&(ms<segment.a||ms>=segment.b))stopSegment();
   if (!ready || !current?.duration || !Number.isFinite(ms)) return;
   if (!state.privateMode && playing && state.appearance.autoMoments) {
     const gesture = (pendingRewind ??= { from: pos, track: current });

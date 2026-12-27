@@ -66,7 +66,7 @@ function changeCover(url) {
   next.alt = "";
   next.onload = () => {
     if (generation !== coverGeneration) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) old?.remove();
+    if (last?.stream || matchMedia("(prefers-reduced-motion: reduce)").matches) old?.remove();
     else {
       if (old) {
         old.className = "leaving";
@@ -176,7 +176,7 @@ let art, last;
 remote.onmessage = ({ data }) => {
   if (data?.emotion) {
     if (kitten.hidden || document.body.classList.contains("gaming")) return;
-    if (data.emotion === "switch" && kitten.dataset.mood === "skip") return;
+    if (data.emotion === "switch" && ["skip","annoyed","dizzy"].includes(kitten.dataset.mood)) return;
     kitten.dataset.mood = data.emotion;
     clearTimeout(kitten.emotionTimer);
     kitten.emotionTimer = setTimeout(() => delete kitten.dataset.mood, 1350);
@@ -226,7 +226,7 @@ remote.onmessage = ({ data }) => {
   } else $("petTip").classList.remove("show");
   document.body.classList.toggle("live", live);
   motion.playback(live, data.rate);
-  if (last && last.trackId !== data.trackId) motion.enter($("label"));
+  if (!data.stream && last && last.trackId !== data.trackId) motion.enter($("label"));
   else if (last && last.liked !== data.liked)
     motion.heart($("heart"), data.liked);
   last = data;

@@ -198,9 +198,7 @@ function initCare() {
   $("patPet").onclick = () => lookAfter("pat");
   $("dressPet").onclick = closet;
   $("giftPet").onclick = claimGift;
-  const items = $("prefsLook");
-  const edit = btn(items, "Настроить главный экран", editHome);
-  items.prepend(edit);
+  $("editHome").onclick = editHome;
   option(
     $("prefsAudio"),
     "levelAuto",

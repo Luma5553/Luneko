@@ -5,8 +5,8 @@ fn main() {
     let obj = out.join("icon.o");
     std::fs::write(&rc, r#"1 ICON "luma.ico"
 1 VERSIONINFO
-FILEVERSION 2,1,3,0
-PRODUCTVERSION 2,1,3,0
+FILEVERSION 2,1,4,0
+PRODUCTVERSION 2,1,4,0
 BEGIN
  BLOCK "StringFileInfo"
  BEGIN
@@ -14,8 +14,8 @@ BEGIN
   BEGIN
    VALUE "FileDescription", "Luneko\0"
    VALUE "ProductName", "Luneko\0"
-   VALUE "FileVersion", "2.1.3\0"
-   VALUE "ProductVersion", "2.1.3\0"
+   VALUE "FileVersion", "2.1.4\0"
+   VALUE "ProductVersion", "2.1.4\0"
   END
  END
  BLOCK "VarFileInfo"

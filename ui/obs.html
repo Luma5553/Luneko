@@ -1,0 +1,54 @@
+<style>
+body{visibility:hidden;pointer-events:none}
+body main{height:54px!important;padding-right:17px!important;transform-origin:top left}
+body[data-skin=glass] main{box-shadow:inset 0 1px 1px rgb(255 255 255 / calc(var(--glassAlpha)*.43)),inset 0 -1px 1px rgb(255 255 255 / calc(var(--glassAlpha)*.12))}
+
+#prev,#heart,#next,#play,#sliders{display:none!important}
+#obsLine{position:absolute;bottom:1px;left:8%;height:3px;border-radius:4px;background:var(--accent);transition:width .5s linear}
+</style>
+<script src="stream.js" defer></script>
+<script>
+addEventListener('DOMContentLoaded',()=>{
+ const bar=document.createElement('div')
+ bar.id='obsLine';document.querySelector('main').append(bar)
+ const panel=document.querySelector('main')
+ let design,previous=null,auto=false,hideAt=0,reaction=0
+ function paint(data){
+   const cfg=data.stream||{}
+   const switched=previous!==data.trackId
+   if(switched||auto!==!!cfg.autoHide)hideAt=Date.now()+10000
+   auto=!!cfg.autoHide;previous=data.trackId
+   const act=cfg.reaction
+   if(act&&act.at!==reaction&&cfg.lumi!==false){
+    reaction=act.at;hideAt=Date.now()+10000
+    petReply(act.text)
+    remote.onmessage({data:{emotion:"love"}})
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+     $("pet").animate([{scale:1},{scale:1.26,rotate:"-10deg"},{scale:1}],{duration:500,iterations:2})
+   }
+   streamStyle(panel,{...design,...cfg},data.accent)
+   if(switched)streamChange($("restore"),cfg.animation)
+   document.body.style.visibility=auto&&Date.now()>=hideAt?"hidden":"visible"
+ }
+ function fit(){
+  const {width=410,height=54,opacity=100}=design||{}
+  const scale=height/54
+  panel.style.width=width/scale+'px'
+  panel.style.transform='scale('+scale*Math.min(1,innerWidth/width,innerHeight/height)+')'
+  panel.style.opacity=opacity/100
+ }
+ window.addEventListener("resize",fit)
+ async function poll(){
+  try{
+   const data=await (await fetch('state',{signal:AbortSignal.timeout(2000)})).json()
+   if(!data||data.empty)throw Error()
+   design=data.design;fit()
+   remote.onmessage({data})
+   paint(data)
+   bar.style.width=84*Math.min(1,data.pos/(data.duration||1))+'%'
+  }catch{previous=null;document.body.style.visibility='hidden'}
+  setTimeout(poll,550)
+ }
+ poll()
+})
+</script></head>

@@ -29,7 +29,7 @@ const { chromium } = require("playwright"),
         return r.abort();
       });
       await c.addInitScript(() => {
-        localStorage.setItem("luma_seen", "2.1.3");
+        localStorage.setItem("luma_seen", "2.1.4");
         window.sent = [];
         window.ipc = { postMessage: (s) => sent.push(s) };
       });

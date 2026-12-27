@@ -147,6 +147,7 @@ function listenProgress(ms) {
     logTaste(2);
 }
 function earlySkip() {
+  if(pos<20000)skipReaction();
   if (
     state.learnSkips !== false &&
     !state.privateMode &&
@@ -155,7 +156,7 @@ function earlySkip() {
     listen.ms < 20000
   ) {
     logTaste(listen.ms < 8000 ? -3 : -2);
-    lumiEvent("skip");
+
     if (radio) {
       radio.sinceSearch = 3;
       radio.skipped = waveArtist(current);

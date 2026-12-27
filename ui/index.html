@@ -19,9 +19,14 @@
     <link rel="stylesheet" href="/v2.css" />
     <script src="/v2.js" defer></script>
     <script src="/luneko.js" defer></script>
+    <script src="/qrcode.js" defer></script>
+    <script src="/mobile.js" defer></script>
     <script src="/next.js" defer></script>
     <script src="/care.js" defer></script>
     <script src="/looks.js" defer></script>
+    <script src="/stream.js" defer></script>
+    <script src="/twitch.js" defer></script>
+    <script src="/tools.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -106,7 +111,7 @@
       </header>
       <main>
         <section class="player" aria-label="Плеер">
-          <div id="art"></div>
+          <div id="art"></div><span id="skipNote" role="status" hidden></span>
           <div class="track">
             <div class="info">
               <h1 id="title"></h1>
@@ -123,7 +128,7 @@
           <div class="timeline">
             <div class="wave">
               <div id="bars"></div>
-              <div id="momentPins" aria-hidden="true"></div>
+              <div id="segmentMark" hidden></div><div id="momentPins" aria-hidden="true"></div>
               <input
                 id="seek"
                 type="range"
@@ -135,10 +140,10 @@
             </div>
             <div class="times">
               <span id="time">0:00</span>
-              <button id="moments" title="Открыть любимые моменты">
+              <div class="timeActions"><button id="segment">Отрезок</button><button id="moments" title="Открыть любимые моменты">
                 Моменты
               </button>
-              <span id="duration">–:––</span>
+              </div><span id="duration">–:––</span>
             </div>
           </div>
           <div class="controls">
@@ -497,7 +502,7 @@
         </div>
         <div class="netChecks" id="checks" role="status">
           <div>Данные треков <span id="metaCheck">—</span></div>
-          <div>Плеер SoundCloud <span id="widgetCheck">—</span></div>
+          <div>Обложки <span id="artCheck">—</span></div><div>Плеер SoundCloud <span id="widgetCheck">—</span></div>
         </div>
         <p id="netMessage" role="status"></p>
         <button id="netAction">Проверить подключение</button>
@@ -552,6 +557,10 @@
         </div>
         </section>
         <section id="prefsLook" hidden>
+        <div class="lookActions">
+          <button class="pcAction" id="editHome">Настроить главный экран <span aria-hidden="true">›</span></button>
+          <button class="pcAction" id="editGlass">Редактор темы <span aria-hidden="true">›</span></button>
+        </div>
         <div class="caption">Цвет акцента</div>
         <div id="colors">
           <label title="Свой цвет" id="picker"
@@ -598,6 +607,10 @@
         </div>
         </section>
         <section id="prefsMore" hidden>
+        <div class="moreActions">
+          <button class="pcAction" id="obsPanel">Режим стримера <span>OBS ›</span></button>
+          <button class="pcAction" id="clearCovers">Очистить кэш обложек <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></span></button>
+        </div>
         <div class="setting">
           <label for="toTray">Крестик сворачивает в трей</label
           ><input id="toTray" type="checkbox" />

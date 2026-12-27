@@ -403,3 +403,50 @@ body.gaming #sheen,body.gaming #spectrum,body.gaming .outgoing{display:none!impo
 .lookTimes option{background:#211e32;color:#fff}
 @media(max-width:385px){.lookGrid{grid-template-columns:1fr}}
 :is(#careFace,.lookFace)[data-look="4"] .specs{fill:#7860c8;stroke:#ffe598}
+
+.themeSample{margin:0 0 15px;padding:14px;background:var(--plate,#181729);border-radius:var(--round,24px);color:var(--accent);border:1px solid #ffffff27}
+#libraryDialog:has(.themeSample)::backdrop{backdrop-filter:none;background:transparent}
+.times .timeActions{display:flex;align-items:center;gap:3px}
+.times #moments,.times #segment{position:static;transform:none;padding:3px 6px;font-size:12px;color:var(--accent);white-space:nowrap}
+#segment[aria-pressed=true]{background:var(--accent);color:#171124}
+#segmentMark{position:absolute;inset-block:0;border-inline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 25%,transparent);pointer-events:none}
+#skipNote{position:absolute;left:50%;transform:translateX(-50%);bottom:10%;white-space:nowrap;pointer-events:none;background:#151124e6;color:var(--accent);padding:8px 13px;font-size:13px;border-radius:20px;z-index:3}
+.traySleep *,.traySleep *::before,.traySleep *::after{animation-play-state:paused!important;transition:none!important}
+.traySleep .shell,.traySleep #wash{visibility:hidden}
+.customGlass body{font-family:var(--typeface),sans-serif}
+.customGlass body::before{background:linear-gradient(130deg,color-mix(in srgb,var(--plate),var(--accent) 15%),var(--plate) 75%);border-radius:var(--round)}
+.customGlass .glass,.customGlass #settings,.customGlass #libraryDialog{border-radius:var(--round);backdrop-filter:blur(var(--frost)) saturate(135%);background:color-mix(in srgb,var(--plate) 82%,transparent)}
+.customGlass header .glass{background:color-mix(in srgb,var(--plate),white 12%)}
+#dlgBody input[type=color]{height:34px;width:62px;border-radius:12px;cursor:pointer}
+#dlgBody select,#obsLink{max-width:100%;padding:10px;border-radius:12px;background:#282639;color:white;font:inherit}
+#obsLink{width:100%;margin-bottom:14px}
+.lookActions,.moreActions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:14px}
+#autoInfo{display:block;color:var(--muted);line-height:1.45;margin:0 0 16px}
+#prefsMore .setting:has(#autoGaming){margin-bottom:4px}
+.lookActions .pcAction,.moreActions .pcAction{display:flex;align-items:center;margin:0;min-height:44px;text-align:left;line-height:20px;gap:12px}
+.moreActions .pcAction span{display:inline-flex;align-items:center;justify-content:flex-end;color:var(--accent);white-space:nowrap}
+#clearCovers svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pcAction{background:#ffffff10;border-radius:14px;padding:11px 15px;justify-content:space-between;width:100%;margin-bottom:8px}
+
+.obsScene{position:relative;overflow:hidden;height:102px;border-radius:16px;background:radial-gradient(ellipse at 25% 80%,#9165af,transparent 58%),radial-gradient(ellipse at 95% 15%,#4c918d,transparent 65%),#24213d}
+.obsSample{display:flex;align-items:center;gap:10px;padding:6px 17px 6px 8px;position:absolute;left:50%;top:50%;height:54px;border-radius:27px;background:linear-gradient(142deg,rgb(70 68 92 / var(--glassAlpha)),rgb(16 15 28 / var(--glassAlpha)) 75%);box-shadow:inset 0 1px 1px rgb(255 255 255 / calc(var(--glassAlpha)*.43));color:white;font:14px "Segoe UI",sans-serif;text-shadow:0 1px 4px #100f20}
+.obsSample i{position:absolute;left:8%;bottom:1px;height:3px;background:var(--accent);border-radius:4px}
+.obsSample .lookFace{width:32px;height:32px;position:static;flex:none;fill:currentColor}
+.obsCover{flex:none;position:relative;display:grid;place-items:center;width:39px;height:39px;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,#d9bcff,#5647c8)}
+.obsCover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.obsLabel{flex:1;min-width:0}
+.obsLabel>*{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.obsLabel small{opacity:.83;font-size:12px}
+.obsCaption{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:9px 0}
+#dlgBody .obsCaption .localBtn{margin:0;padding:6px 10px;font-size:12px}
+#dlgBody:has(.obsScene) .nkRow{margin:8px 0;font-size:14px;gap:9px}
+#dlgBody:has(.obsScene) .nkRow span{flex:0 0 min(134px,42%)}
+
+
+.obsBuild{margin:8px 0;border-radius:15px;background:#ffffff0b;padding:0 12px}
+.obsBuild summary{cursor:pointer;padding:12px 0;color:var(--accent);font-weight:600}
+#dlgBody .chatLaunch{width:100%;margin:4px 0;background:#b284ff22;color:#e5ccff}
+#dlgBody:has(.obsScene) .nkRow select{width:54%;padding:7px 10px}
+#dlgBody:has(.obsScene) .setting{min-height:36px}
+#dlgBody:has(.obsScene) .obsBuild .nkRow:last-child{padding-bottom:10px}
+

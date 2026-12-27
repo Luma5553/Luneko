@@ -212,6 +212,7 @@ function readDoc(apply){
 }
 function transfers(){
  const box=dlg("Данные и обмен");
+ btn(box,"Синхронизация с Android · QR",window.sharePhone,"primary");
  elem(box,"h3","Личная резервная копия");
  elem(box,"p","Настройки плеера, лайки, профиль, плейлисты, тексты и история. Не включает аудиофайлы, сетевое подключение и автозапуск Windows. Храни файл у себя.");
  btn(box,"Создать копию",()=>exportData("backup",JSON.stringify(backupData())),"primary");

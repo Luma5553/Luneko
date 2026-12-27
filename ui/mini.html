@@ -462,6 +462,14 @@ body[data-skin=aurora] #play{background:#a9f3e8!important;color:#14132b}
 #pet.loud .loudPaws{display:inline}
 #pet.loud .openEyes{display:none}
 #pet.loud .closedEyes{display:inline}
+#pet[data-mood=annoyed]::after{content:"!";color:#ffbfa2}
+#pet[data-mood=dizzy]::after{content:"✦";color:#ffea92}
+#pet[data-mood=annoyed] svg{rotate:12deg}
+#pet[data-mood=dizzy] .openEyes{opacity:0}
+#pet[data-mood=dizzy] .closedEyes{opacity:1;display:block}
+@media(prefers-reduced-motion:no-preference){
+#pet[data-mood=annoyed] .face,#pet[data-mood=dizzy] svg{animation:headShake .32s ease-in-out 3;transform-origin:center}
+@keyframes headShake{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}}
 </style>
     <script src="/motion.js" defer></script>
     <script src="/mini.js" defer></script>

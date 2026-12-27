@@ -334,7 +334,7 @@ function fetchRows() {
 // its click even if a visually identical one is rendered under the pointer.
 let pressedLike = null, pendingLikeRefresh = false;
 $("queue").addEventListener("pointerdown", (e) => {
-  if (!radio || !favorites || !e.isPrimary || e.button !== 0 || !e.target.closest(".row")) return;
+  if (!(favorites||inLikes) || !e.isPrimary || e.button !== 0) return;
   pressedLike = e.pointerId;
 }, true);
 function releaseLike(e) {
@@ -346,9 +346,13 @@ function releaseLike(e) {
 }
 window.addEventListener("pointerup", releaseLike, true);
 window.addEventListener("pointercancel", releaseLike, true);
+window.addEventListener("pointermove", e => {
+  // Mouse released outside the WebView before returning to the list.
+  if (pressedLike !== null && !e.buttons) releaseLike(e);
+}, true);
 window.addEventListener("blur", releaseLike);
 function list() {
-  if (pressedLike !== null && favorites && radio) {
+  if (pressedLike !== null && (favorites||inLikes)) {
     pendingLikeRefresh = true;
     return;
   }
@@ -356,7 +360,10 @@ function list() {
   animateLibrary();
   waveUI();
   pagingUI();
-  metadataObserver.disconnect();
+  if (!(inLikes||favorites)){
+    metadataObserver.disconnect();
+    $("queue").likeKeys = $("queue").likeView = $("queue").likeSource = null;
+  }
   artObserver.disconnect();
   const q = $("queue"),
     key = $("filter").value.toLowerCase().trim();
@@ -397,7 +404,28 @@ function list() {
           (e.track.title + " " + e.track.artist).toLowerCase().includes(key),
         )
       : null;
+  // Keep the live scroll surface on background refreshes, including wheel inertia.
+  const likedView=favorites||inLikes
+  const keepScroll=likedView && q.likeView===(favorites?"guest":"profile")
+  const oldTop=keepScroll?q.scrollTop:0
+  const likeKeys=likedView?items.map(t=>[t,t.title,t.artist,t.duration,t.art,t.liked,t.pending,t.needsCover,t===current,t===upNext?.track]):null
+  // Drag handlers capture the source array. Reuse rows only while it and
+  // the displayed track order match, including after a profile import.
+  const source = favorites ? hearts() : inLikes ? likes : null;
+  const sameList = keepScroll && items.length > 0 && q.likeFilter === key &&
+    q.likeSource === source && q.likeKeys?.length === items.length &&
+    q.childElementCount === items.length && items.every((t,i) =>
+      q.likeKeys[i][0] === t && q.children[i].querySelector(".rowHeart")?.track === t);
+  const unchanged = sameList && likeKeys.map((values,i) =>
+    values.every((v,k) => q.likeKeys[i][k] === v));
+  if (sameList && unchanged.every(Boolean)) return;
+  if (likedView && !sameList) metadataObserver.disconnect();
+  q.likeSource = source;
+  q.likeKeys=likeKeys
+  q.likeFilter=key
+  q.likeView=favorites?"guest":inLikes?"profile":null
   const rows = items.map((t, i) => {
+    if (sameList && unchanged[i]) return q.children[i];
     if (t.collection) return likedSet(t);
     let row = document.createElement("div");
     if (t.pending || t.needsCover) {
@@ -521,7 +549,18 @@ function list() {
               : "Вставьте ссылку SoundCloud или откройте аудиофайл.";
     rows.push(el);
   }
-  q.replaceChildren(...rows);
+  if (sameList) {
+    rows.forEach((row,i) => {
+      if (unchanged[i]) return;
+      const old = q.children[i];
+      metadataObserver.unobserve(old);
+      old.querySelectorAll("img[data-art]").forEach(img => coverCacheObserver.unobserve(img));
+      old.replaceWith(row);
+    });
+  } else {
+    q.replaceChildren(...rows);
+  }
+  if(keepScroll && q.scrollTop!==oldTop)q.scrollTop=oldTop;
 }
 let displayedTrack, displayedArt;
 function render() {
@@ -580,13 +619,15 @@ function progress(ms) {
 
   countProgress(pos);
   listenProgress(pos);
-  maybeBlend();
+  if(segment&&ready&&playing&&pos>=segment.b){seek(segment.a);return}
+  if(!segment)maybeBlend();
   const d = current?.duration || 0;
-  updateMomentMark();
+  if(!traySleeping)updateMomentMark();
   if(!state.gaming || !playing || performance.now()-lastClock>=900){
     remote.postMessage({ clock: true, trackId: current?.id, pos, duration: d });
     lastClock=performance.now();
   }
+  if(traySleeping)return;
   $("time").textContent = fmt(pos);
   $("duration").textContent = d ? fmt(d) : "–:––";
   const ratio = d ? Math.min(1, pos / d) : 0;
@@ -947,6 +988,7 @@ function toggle() {
   else play();
 }
 function select(t, autoplay, resume = 0) {
+  stopSegment();
   if(jointStart)cancelStart();
   clearMomentSeek();
   const incoming = takeBlend(t);
@@ -974,7 +1016,7 @@ function select(t, autoplay, resume = 0) {
   bookmark(true);
   want = waiting = !!(autoplay && t);
   render();
-  $("queue").querySelector(".active")?.scrollIntoView({ block: "nearest" });
+  if(!favorites&&!inLikes)$("queue").querySelector(".active")?.scrollIntoView({ block: "nearest" });
   if (!t) return;
   const id = epoch;
   watchdog(id);
@@ -1152,6 +1194,7 @@ function step(dir, auto = false) {
   select(sequence[(index + sequence.length) % sequence.length], true);
 }
 function finished() {
+  if(segment&&ready){seek(segment.a);play();return}
   if(room?.following)return paused();
   if (autoAdvance) return;
   autoAdvance = true;
@@ -1620,7 +1663,7 @@ $("unlink").onclick = () => {
 };
 const remote = new BroadcastChannel("luma-mini");
 function syncMini() {
-  if(shelf==="lumi")refreshPet();
+  if(!traySleeping&&shelf==="lumi")refreshPet();
   remote.postMessage({
     pet:
       state.appearance?.pet !== false ? { ...petInfo(), ...petStyle() } : null,
@@ -1668,6 +1711,7 @@ initMoments();
 initTwo();
 initNext();
 initCare();
+initTools();
 volume(state.volume);
 select(current, false, restorePoint);
 if (state.profile) {

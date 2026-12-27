@@ -166,7 +166,7 @@ function enableReorder(row, t, items) {
       return;
     const queue = $("queue"),
       start = e.clientY;
-    row.setPointerCapture(e.pointerId);
+    const pointer=e.pointerId, events=new AbortController();
     let ghost,
       slot,
       active = false,
@@ -218,6 +218,7 @@ function enableReorder(row, t, items) {
         ) + "px";
     }
     function end() {
+      events.abort();
       clearInterval(scroll);
       window.removeEventListener("blur", end);
       window.removeEventListener("keydown", escape, true);
@@ -228,6 +229,7 @@ function enableReorder(row, t, items) {
         row.onpointercancel =
         row.onlostpointercapture =
           null;
+      if(row.hasPointerCapture(pointer))row.releasePointerCapture(pointer);
       row.classList.remove("moving");
       over?.classList.remove("above", "below");
       if (active) {
@@ -238,10 +240,13 @@ function enableReorder(row, t, items) {
         });
       }
     }
-    row.onpointermove = (m) => {
+    const moveRow = (m) => {
+      if(m.pointerId!==pointer)return;
+      if(!(m.buttons&1)||!row.isConnected)return end();
       y = m.clientY;
-      if (!active && Math.abs(y - start) < 6) return;
+      if (!active && Math.abs(y - start) < 8) return;
       if (!active) {
+        row.setPointerCapture(pointer);
         active = true;
         const bounds = queue.getBoundingClientRect();
         ghost = elem(document.body, "div", "", "dragCard");
@@ -250,7 +255,7 @@ function enableReorder(row, t, items) {
         ghost.append(cover(t), row.querySelector(".info").cloneNode(true));
         slot = elem(ghost, "strong", "");
         document.body.classList.add("sorting");
-        window.addEventListener("blur", end);
+
         window.addEventListener("keydown", escape, true);
         row.classList.add("moving");
         scroll = setInterval(() => {
@@ -270,7 +275,8 @@ function enableReorder(row, t, items) {
         ) + "px";
       position();
     };
-    row.onpointerup = () => {
+    const dropRow = (e) => {
+      if(e.pointerId!==pointer)return;
       const dest = over?.querySelector(".rowHeart")?.track;
       end();
       if (!active || !dest || !items.includes(dest) || !items.includes(t))
@@ -288,7 +294,12 @@ function enableReorder(row, t, items) {
       );
       moved?.classList.add("landed");
     };
-    row.onpointercancel = row.onlostpointercapture = end;
+    const config={signal:events.signal}
+    window.addEventListener("pointermove",moveRow,config)
+    window.addEventListener("pointerup",dropRow,config)
+    window.addEventListener("pointercancel",end,config)
+    window.addEventListener("blur",end,config)
+    row.onlostpointercapture=end;
   };
 }
 // Daily counts stay separate from the 300-entry history.

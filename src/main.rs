@@ -3,10 +3,13 @@ mod desktop;
 mod frame;
 mod likes;
 mod media;
+mod mobile;
 mod network;
 mod presence;
 mod sets;
 mod tray;
+mod thumbnail;
+mod overlay;
 mod updates;
 use media::{Library, Reply};
 use std::{
@@ -216,6 +219,7 @@ fn main() {
     frame::shape(&island, true);
     // Wait for the saved visibility preference before showing the overlay.
     let proxy = events.create_proxy();
+    let overlay=std::cell::RefCell::new(overlay::Overlay::default());
     let presence_tx = presence::worker(events.create_proxy());
     let updates = updates::Updater::new(events.create_proxy());
     let (drop_tx,drop_lib,drop_reg)=(proxy.clone(),library.clone(),registry.clone());
@@ -246,9 +250,14 @@ fn main() {
                     include_bytes!("../ui/motion.js"),
                 ),
                 "/care.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/care.js")),
+                "/stream.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/stream.js")),
+                "/twitch.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/twitch.js")),
+                "/tools.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/tools.js")),
                 "/looks.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/looks.js")),
                 "/next.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/next.js")),
                 "/luneko.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/luneko.js")),
+                "/mobile.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/mobile.js")),
+                "/qrcode.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/qrcode.js")),
                 "/v2.js" => resource("text/javascript; charset=utf-8",include_bytes!("../ui/v2.js")),
                 "/v2.css" => resource("text/css; charset=utf-8",include_bytes!("../ui/v2.css")),
                 "/app.js" => resource(
@@ -337,6 +346,8 @@ fn main() {
                 return;
             }
             let msg = req.body().as_str();
+            if msg.starts_with("obs:"){overlay.borrow_mut().handle(msg,&proxy);return;}
+            if mobile::handle(msg,&proxy){return;}
             if msg == "desktop:game" {
                 let active=desktop::gaming();
                 let _=proxy.send_event(format!("window.gameState?.({active})"));
@@ -444,7 +455,7 @@ fn main() {
                 if media::save(&registry, &files).is_err() {
                     let _ = proxy.send_event("window.storageError()".into());
                 }
-            } else if msg == "https://t.me/squid_gamer_SEASON_3_SAN_GEHYN" || allowed(msg) {
+            } else if msg == "https://www.twitch.tv/activate" || msg == "https://t.me/squid_gamer_SEASON_3_SAN_GEHYN" || allowed(msg) {
                 let _ = open::that_detached(msg);
             }
         })
@@ -454,7 +465,10 @@ fn main() {
     frame::shape(&window, false);
     let tray_ready = tray::install(&window, events.create_proxy());
     let mut return_island = false;
-    if !island_launch || !tray_ready || !tray::show(&window) { window.set_visible(true);window.set_focus(); }
+    if !island_launch || !tray_ready || !tray::show(&window) {
+        window.set_visible(true);window.set_focus();
+        if island_launch {let _=view.evaluate_script("window.islandLaunch=false;window.sleepUi?.(false)");}
+    }
     let mut width=394;
     let mut height=54;
     events.run(move |event, _, control| {
@@ -728,6 +742,7 @@ fn main() {
                 "window:minimize" => window.set_minimized(true),
                 "window:tray" => {
                     if tray_ready && tray::show(&window) {
+                        let _ = view.evaluate_script("window.sleepUi?.(true)");
                         window.set_visible(false);
                     } else {
                         let _ = view.evaluate_script(
@@ -738,6 +753,7 @@ fn main() {
                 }
                 "window:restore" => {
                     tray::remove(&window);
+                    let _ = view.evaluate_script("window.sleepUi?.(false)");
                     if !window.is_visible() {
                         window.set_visible(true);
                     }

@@ -1,4 +1,4 @@
-# Сборка Luneko 2.1.3 для Windows x64
+# Сборка Luneko 2.1.4 для Windows x64
 
 Для релиза использованы Rust 1.100.0 с хостом `x86_64-pc-windows-gnu` и MinGW-w64 из w64devkit. Установите Rust через rustup и добавьте каталог `bin` из w64devkit в PATH, чтобы были доступны gcc и windres. Для запуска нужен Microsoft Edge WebView2 Runtime.
 
@@ -38,7 +38,7 @@ makensis /INPUTCHARSET UTF8 "/DAPP=$PWD\dist\Luma" "/DTOOLS=$PWD\tools" "/DTARGE
 Для тестов нужны Node.js, Playwright и Microsoft Edge. В корне проекта выполните команды в PowerShell.
 
 ```powershell
-npm install --no-save --package-lock=false playwright
+npm install --no-save --package-lock=false playwright jsqr
 node tests/player.cjs
 node tests/library.cjs
 node tests/tabs.cjs
@@ -47,6 +47,13 @@ node tests/personal.cjs
 node tests/wave-click.cjs
 node tests/likes-batches.cjs
 node tests/looks.cjs
+node tests/stream.cjs
+node tests/obs-design.cjs
+node tests/likes-87.cjs
+node tests/tools.cjs
+node tests/home-layout.cjs
+node tests/phone.cjs
+node tests/continue.cjs
 ```
 
 Тесты запускают Edge в фоновом режиме и проверяют интерфейс на локальных данных. Сетевые запросы к SoundCloud в тестах отключены.

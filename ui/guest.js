@@ -794,7 +794,7 @@ function guestPanel(tab = "stats") {
     );
   } else {
     elem(box, "h3", "Luneko " + updateVersion + " · Windows x64");
-    btn(box, "Что нового в 2.1.3", whatsNew);
+    btn(box, "Что нового в 2.1.4", whatsNew);
     elem(box, "p", updateMessage).id = "updateMessage";
     elem(box, "p", "Источник обновлений · GitHub Releases");
     if (!updateBusy) {
